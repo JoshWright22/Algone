@@ -1,6 +1,6 @@
 {
-  "date": "2026-12-02T02:45:47.512Z",
-  "run": "46796761807",
+  "date": "2026-12-03T07:35:00.828Z",
+  "run": "47058320111",
   "sites": {
     "bluesky": {
       "outcome": "pass",
@@ -8,7 +8,7 @@
       "method": "live-logged-out",
       "inconclusiveDays": 0,
       "walled": false,
-      "lastPass": "2026-12-02"
+      "lastPass": "2026-12-03"
     },
     "instagram": {
       "outcome": "pass",
@@ -16,7 +16,7 @@
       "method": "unverified",
       "inconclusiveDays": 0,
       "walled": false,
-      "lastPass": "2026-12-02"
+      "lastPass": "2026-12-03"
     },
     "pinterest": {
       "outcome": "pass",
@@ -24,15 +24,15 @@
       "method": "live-logged-out",
       "inconclusiveDays": 0,
       "walled": false,
-      "lastPass": "2026-12-02"
+      "lastPass": "2026-12-03"
     },
     "reddit": {
       "outcome": "inconclusive",
       "tier": 1,
       "method": "live-logged-out",
-      "inconclusiveDays": 30,
+      "inconclusiveDays": 31,
       "walled": true,
-      "lastCounted": "2026-12-02"
+      "lastCounted": "2026-12-03"
     },
     "threads": {
       "outcome": "pass",
@@ -40,7 +40,7 @@
       "method": "live-logged-out",
       "inconclusiveDays": 0,
       "walled": false,
-      "lastPass": "2026-12-02"
+      "lastPass": "2026-12-03"
     },
     "tiktok": {
       "outcome": "pass",
@@ -48,7 +48,7 @@
       "method": "live-logged-out",
       "inconclusiveDays": 0,
       "walled": false,
-      "lastPass": "2026-12-02"
+      "lastPass": "2026-12-03"
     },
     "twitch": {
       "outcome": "pass",
@@ -56,7 +56,7 @@
       "method": "live-logged-out",
       "inconclusiveDays": 0,
       "walled": false,
-      "lastPass": "2026-12-02"
+      "lastPass": "2026-12-03"
     },
     "youtube": {
       "outcome": "pass",
@@ -64,40 +64,40 @@
       "method": "live-logged-out",
       "inconclusiveDays": 0,
       "walled": false,
-      "lastPass": "2026-12-02"
+      "lastPass": "2026-12-03"
     },
     "facebook": {
       "outcome": "inconclusive",
       "tier": 1,
       "method": "unverified",
-      "inconclusiveDays": 30,
+      "inconclusiveDays": 31,
       "walled": true,
-      "lastCounted": "2026-12-02"
+      "lastCounted": "2026-12-03"
     },
     "linkedin": {
       "outcome": "inconclusive",
       "tier": 1,
       "method": "unverified",
-      "inconclusiveDays": 30,
+      "inconclusiveDays": 31,
       "walled": true,
-      "lastCounted": "2026-12-02"
+      "lastCounted": "2026-12-03"
     },
     "substack": {
       "outcome": "inconclusive",
       "tier": 2,
       "method": "unverified",
-      "inconclusiveDays": 4,
+      "inconclusiveDays": 5,
       "walled": false,
       "lastPass": "2026-11-27",
-      "lastCounted": "2026-12-02"
+      "lastCounted": "2026-12-03"
     },
     "x": {
       "outcome": "inconclusive",
       "tier": 1,
       "method": "unverified",
-      "inconclusiveDays": 30,
+      "inconclusiveDays": 31,
       "walled": true,
-      "lastCounted": "2026-12-02"
+      "lastCounted": "2026-12-03"
     },
     "abcnews": {
       "outcome": "pass",
@@ -105,7 +105,7 @@
       "method": "live-logged-out",
       "inconclusiveDays": 0,
       "walled": false,
-      "lastPass": "2026-12-02"
+      "lastPass": "2026-12-03"
     },
     "github": {
       "outcome": "pass",
@@ -113,15 +113,16 @@
       "method": "unverified",
       "inconclusiveDays": 0,
       "walled": false,
-      "lastPass": "2026-12-02"
+      "lastPass": "2026-12-03"
     },
     "hackernews": {
-      "outcome": "broken",
+      "outcome": "inconclusive",
       "tier": 2,
       "method": "live-logged-out",
-      "inconclusiveDays": 0,
+      "inconclusiveDays": 1,
       "walled": false,
-      "lastPass": "2026-11-30"
+      "lastPass": "2026-11-30",
+      "lastCounted": "2026-12-03"
     },
     "kick": {
       "outcome": "pass",
@@ -129,23 +130,25 @@
       "method": "live-logged-out",
       "inconclusiveDays": 0,
       "walled": false,
-      "lastPass": "2026-12-02"
+      "lastPass": "2026-12-03"
     },
     "medium": {
-      "outcome": "pass",
+      "outcome": "inconclusive",
       "tier": 2,
       "method": "unverified",
-      "inconclusiveDays": 0,
+      "inconclusiveDays": 1,
       "walled": false,
-      "lastPass": "2026-12-02"
+      "lastPass": "2026-12-02",
+      "lastCounted": "2026-12-03"
     },
     "quora": {
-      "outcome": "pass",
+      "outcome": "inconclusive",
       "tier": 2,
       "method": "unverified",
-      "inconclusiveDays": 0,
+      "inconclusiveDays": 1,
       "walled": false,
-      "lastPass": "2026-12-02"
+      "lastPass": "2026-12-02",
+      "lastCounted": "2026-12-03"
     },
     "tumblr": {
       "outcome": "pass",
@@ -153,7 +156,7 @@
       "method": "unverified",
       "inconclusiveDays": 0,
       "walled": false,
-      "lastPass": "2026-12-02"
+      "lastPass": "2026-12-03"
     }
   }
 }
