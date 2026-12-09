@@ -1,9 +1,10 @@
-import { computeView, effectiveRule, isStale } from "@algone/core";
-import { siteForHost, type SiteRule } from "@algone/rules";
+import { applyPcMode, computeView, effectiveRule, isStale, MODES } from "@algone/core";
+import { siteForHost, SITES, type SiteRule } from "@algone/rules";
 import { primeRoutes, start, type PagePayload, type PageHost, type PageSite } from "@algone/engine";
 import { api, now } from "./browser";
 import { send } from "./messages";
-import { loadState } from "./state";
+import { startPcGuard } from "./pcGuard";
+import { loadPc, loadState } from "./state";
 
 function pageSite(rule: SiteRule): PageSite {
   return {
@@ -31,9 +32,11 @@ function main(): void {
   const payload = async (): Promise<PagePayload> => {
     const state = await loadState();
     const rule = effectiveRule(bundled, state.rulesOverlay);
+    // Strict PC modes keep every feed off, whatever the settings say.
+    const { settings, runtime } = applyPcMode(state.settings, state.runtime, await loadPc(), MODES, SITES);
     return {
       site: pageSite(rule),
-      view: computeView(state.settings, state.runtime, rule, now(), state.rulesOverlay),
+      view: computeView(settings, runtime, rule, now(), state.rulesOverlay),
       overlayCss: state.rulesOverlay?.sites[rule.id]?.css ?? "",
     };
   };
@@ -117,4 +120,5 @@ function countPickedMinutes(): void {
   }, 60_000);
 }
 
+startPcGuard();
 main();

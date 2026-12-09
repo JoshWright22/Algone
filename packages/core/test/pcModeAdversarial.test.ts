@@ -400,11 +400,10 @@ describe("Fun mode ignores every attack", () => {
 });
 
 /**
- * Gaps modes.json cannot close: each needs the pcMode.ts patch in the adversarial report
- * (unwrap wrappers, strip every trailing dot, decode the path, match "?key=glob").
- * `it.fails` passes while the gap is open; when the patch lands these start failing, so turn them into `it`.
+ * Gaps modes.json alone could not close, closed in pcMode.ts: unwrapping wrappers, stripping every
+ * trailing dot, decoding the path, and matching "?key=glob". The reasons say what used to get through.
  */
-describe("gaps that need pcMode.ts", () => {
+describe("gaps closed in pcMode.ts", () => {
   const gaps: [PcMode, string, "block" | "allow", string][] = [
     ["money", "view-source:https://www.twitch.tv/", "block", "view-source wrapper is not unwrapped"],
     ["money", "about:reader?url=https://www.reddit.com/r/all/", "block", "Reader View wrapper is not unwrapped"],
@@ -421,7 +420,7 @@ describe("gaps that need pcMode.ts", () => {
     ["draw", "https://discord.com/%64iscovery", "block", "percent-encoded path is not decoded"],
   ];
   for (const [mode, url, expected, why] of gaps) {
-    it.fails(`${mode}: ${url} -> ${expected} (${why})`, () => {
+    it(`${mode}: ${url} -> ${expected} (${why})`, () => {
       expect(decide(mode, url)).toBe(expected);
     });
   }

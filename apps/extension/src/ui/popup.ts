@@ -1,8 +1,8 @@
-import { computeView, COPY, feedUrlFor, reportUrl } from "@algone/core";
-import { siteMap } from "@algone/rules";
+import { applyPcMode, computeView, COPY, feedUrlFor, isStrict, MODES, pcModeLine, reportUrl } from "@algone/core";
+import { siteMap, SITES } from "@algone/rules";
 import { api, now } from "../browser";
 import { send } from "../messages";
-import { loadState } from "../state";
+import { loadPc, loadState } from "../state";
 import { allOffSwitch, elementList, modePicker } from "./common";
 import { applyTheme, h, mount, toggle } from "./h";
 
@@ -36,11 +36,15 @@ async function render(): Promise<void> {
     h("div", { class: "brand" }, h("img", { src: "icons/icon-32.png", width: 20, height: 20, alt: "" }), "Algone"),
     h("button", { class: "ghost", onclick: () => void api.runtime.openOptionsPage() }, "Settings"),
   );
+  const pc = await loadPc();
+  const strict = isStrict(pc, MODES);
+  const modeLine = pc ? h("p", { class: "muted small", id: "pc-mode" }, pcModeLine(pc, MODES)) : null;
   const rule = here ? siteMap()[here.site] : undefined;
   if (!here || !rule) {
     mount(
       root,
       header,
+      modeLine,
       allOffSwitch(state.settings),
       h(
         "div",
@@ -52,8 +56,11 @@ async function render(): Promise<void> {
     return;
   }
   const site = state.settings.sites[rule.id]!;
-  const view = computeView(state.settings, state.runtime, rule, now());
-  const snoozeLine = view.snoozedUntil
+  const forced = applyPcMode(state.settings, state.runtime, pc, MODES, SITES);
+  const view = computeView(forced.settings, forced.runtime, rule, now());
+  const snoozeLine = strict
+    ? null
+    : view.snoozedUntil
     ? h(
         "div",
         { class: "snooze" },
@@ -69,6 +76,7 @@ async function render(): Promise<void> {
   mount(
     root,
     header,
+    modeLine,
     allOffSwitch(state.settings),
     h(
       "div",

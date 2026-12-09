@@ -53,7 +53,7 @@ export const isPcMode = (v: unknown): v is PcMode => typeof v === "string" && (P
 
 /** True when `host` is `pattern` or one of its subdomains. */
 export function hostMatches(host: string, pattern: string): boolean {
-  const h = host.toLowerCase().replace(/\.$/, "");
+  const h = host.toLowerCase().replace(/\.+$/, "");
   const p = pattern.toLowerCase();
   return h === p || h.endsWith(`.${p}`);
 }
@@ -82,15 +82,73 @@ export function pathMatches(path: string, pattern: string): boolean {
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+/**
+ * "path" or "path?key=glob&key2=glob": the path must match and, when given, each query key must
+ * be present with a value matching its glob (case-sensitive; YouTube list ids are).
+ */
+export function pageMatches(path: string, params: URLSearchParams, pattern: string): boolean {
+  const q = pattern.indexOf("?");
+  if (q < 0) return pathMatches(path, pattern);
+  if (!pathMatches(path, pattern.slice(0, q))) return false;
+  for (const [key, glob] of new URLSearchParams(pattern.slice(q + 1))) {
+    const v = params.get(key);
+    if (v === null || !new RegExp(`^${glob.split("*").map(escapeRe).join(".*")}$`).test(v)) return false;
+  }
+  return true;
+}
+
+const TRANSLATE_PROXY = ".translate.goog";
+
+/**
+ * The page a wrapper really shows, or null: view-source:, Reader View, Wayback snapshots and
+ * Google Translate proxies (www-example-com.translate.goog; "--" stands for a real "-").
+ */
+export function unwrapUrl(u: URL): URL | null {
+  try {
+    if (u.protocol === "view-source:") return new URL(u.pathname + u.search + u.hash);
+    if (u.protocol === "about:" && u.pathname === "reader") {
+      const inner = u.searchParams.get("url");
+      return inner ? new URL(inner) : null;
+    }
+    if (u.protocol !== "http:" && u.protocol !== "https:") return null;
+    const host = u.hostname.toLowerCase().replace(/\.+$/, "");
+    if (host === "web.archive.org") {
+      const m = /^\/web\/[^/]*\/(.+)$/.exec(u.pathname);
+      if (!m) return null;
+      const rest = m[1]! + u.search;
+      return new URL(/^https?:\/\//i.test(rest) ? rest : `https://${rest.replace(/^https?:\/*/i, "")}`);
+    }
+    if (host.endsWith(TRANSLATE_PROXY)) {
+      const label = host.slice(0, -TRANSLATE_PROXY.length);
+      const inner = new URL(u.href);
+      inner.hostname = label.replace(/--/g, "\u0000").replace(/-/g, ".").replace(/\u0000/g, "-");
+      for (const k of [...inner.searchParams.keys()]) if (k.startsWith("_x_tr_")) inner.searchParams.delete(k);
+      return inner;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+/** Percent-decodes the path so /%64iscovery matches /discovery; a malformed escape keeps the raw path. */
+function decodePath(path: string): string {
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path;
+  }
+}
+
 /** Splits "host" or "host/path/pattern". */
 function splitEntry(entry: string): { host: string; path: string | null } {
   const i = entry.indexOf("/");
   return i < 0 ? { host: entry, path: null } : { host: entry.slice(0, i), path: entry.slice(i) };
 }
 
-function entryMatches(entry: string, host: string, path: string): boolean {
+function entryMatches(entry: string, host: string, path: string, params: URLSearchParams): boolean {
   const e = splitEntry(entry);
-  return hostMatches(host, e.host) && (e.path === null || pathMatches(path, e.path));
+  return hostMatches(host, e.host) && (e.path === null || pageMatches(path, params, e.path));
 }
 
 function longestHost<T>(table: Record<string, T>, host: string): [string, T] | null {
@@ -116,17 +174,24 @@ export function decideUrl(url: string, state: Pick<PcState, "mode" | "allow" | "
   } catch {
     return { block: false };
   }
+  // Decide on the page a wrapper shows; three levels covers view-source of a Wayback snapshot of a proxy.
+  for (let i = 0; i < 3; i++) {
+    const inner = unwrapUrl(u);
+    if (!inner) break;
+    u = inner;
+  }
   if (u.protocol !== "http:" && u.protocol !== "https:") return { block: false };
-  const host = u.hostname.toLowerCase();
-  const path = u.pathname || "/";
+  const host = u.hostname.toLowerCase().replace(/\.+$/, "");
+  const path = decodePath(u.pathname || "/");
+  const params = u.searchParams;
   const cfg = file.modes[state.mode];
   if (!cfg) return { block: false };
   const label = cfg.label;
 
-  if ((state.block ?? []).some((e) => entryMatches(e, host, path))) {
+  if ((state.block ?? []).some((e) => entryMatches(e, host, path, params))) {
     return { block: true, reason: `Blocked for the current task`, host };
   }
-  if ((state.allow ?? []).some((e) => entryMatches(e, host, path))) return { block: false };
+  if ((state.allow ?? []).some((e) => entryMatches(e, host, path, params))) return { block: false };
 
   const rules = longestHost(cfg.paths, host);
   const hostBlocked = longestIn(cfg.block, host);
@@ -141,10 +206,10 @@ export function decideUrl(url: string, state: Pick<PcState, "mode" | "allow" | "
       return { block: true, reason: `${label} mode blocks this site`, host };
     }
     const r = rules[1];
-    if ((r.block ?? []).some((p) => pathMatches(path, p))) {
+    if ((r.block ?? []).some((p) => pageMatches(path, params, p))) {
       return { block: true, reason: `${label} mode blocks this page`, host };
     }
-    if ((r.allow ?? []).some((p) => pathMatches(path, p))) return { block: false };
+    if ((r.allow ?? []).some((p) => pageMatches(path, params, p))) return { block: false };
     return r.default === "block" ? { block: true, reason: `${label} mode blocks this page`, host } : { block: false };
   }
   if (hostAllowed) return { block: false };
@@ -196,6 +261,115 @@ export function parseHostReply(raw: unknown): Omit<PcState, "source"> | null {
   if (allow?.length) out.allow = allow;
   if (block?.length) out.block = block;
   return out;
+}
+
+/** True when the mode keeps every feed off and refuses loosening. */
+export const isStrict = (pc: Pick<PcState, "mode"> | null | undefined, file: ModesFile): boolean =>
+  !!pc && !!file.modes[pc.mode]?.strict;
+
+/** The answer a strict mode gives to snoozes, breaks, barrier escapes and weakening changes. */
+export function strictRefusal(pc: Pick<PcState, "mode"> | null | undefined, file: ModesFile): string | null {
+  if (!pc || !isStrict(pc, file)) return null;
+  return `${file.modes[pc.mode].label} mode is on. Switch modes to change this.`;
+}
+
+/** "Mode: Money (from your PC)", shown in the popup, settings and the blocked page. */
+export function pcModeLine(pc: PcState, file: ModesFile): string {
+  const label = file.modes[pc.mode]?.label ?? pc.mode;
+  return `Mode: ${label} (${pc.source === "host" ? "from your PC" : "from this profile"})`;
+}
+
+/** Whether two states would make different decisions or show differently. Ignores nothing that is stored. */
+export function samePcState(a: PcState | null | undefined, b: PcState | null | undefined): boolean {
+  if (!a || !b) return a === b;
+  const norm = (s: PcState) =>
+    JSON.stringify([s.mode, s.since, s.source, s.task ?? "", s.allow ?? [], s.block ?? []]);
+  return norm(a) === norm(b);
+}
+
+/** Whether the rules that decide pages changed (a reason to re-check open tabs). */
+export function pcRulesChanged(a: PcState | null | undefined, b: PcState | null | undefined): boolean {
+  const norm = (s: PcState | null | undefined) => (s ? JSON.stringify([s.mode, s.allow ?? [], s.block ?? []]) : "");
+  return norm(a) !== norm(b);
+}
+
+/** Turns the native host's reply (or its absence) into the state to keep. */
+export function pcStateFrom(raw: unknown, fallback: PcMode): PcState {
+  const parsed = parseHostReply(raw);
+  if (parsed && !(typeof raw === "object" && raw !== null && "error" in raw && (raw as { error?: unknown }).error)) {
+    return { ...parsed, source: "host" };
+  }
+  return { mode: fallback, since: "", source: "profile" };
+}
+
+/**
+ * The address of the page a wrapper really shows (view-source:, Reader View, Wayback, Translate),
+ * through the same unwrapping `decideUrl` does. The blocked page shows and searches this one.
+ */
+export function pageShownBy(url: string): string {
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return url;
+  }
+  for (let i = 0; i < 3; i++) {
+    const inner = unwrapUrl(u);
+    if (!inner) break;
+    u = inner;
+  }
+  return u.href;
+}
+
+/**
+ * Frames inside a page: refused only when the mode names their site (its block list, the task's
+ * block list) or the site is one of Algone's supported feed sites. A YouTube or Twitch player inside
+ * Discord is stopped; logins, captchas and other helpers from unlisted hosts keep working.
+ */
+export function decideFrame(
+  url: string,
+  state: Pick<PcState, "mode" | "allow" | "block">,
+  file: ModesFile,
+  rules: Array<Pick<SiteRule, "hosts">>,
+): Decision {
+  const d = decideUrl(url, state, file);
+  if (!d.block) return d;
+  const cfg = file.modes[state.mode];
+  const hostOf = (entry: string) => splitEntry(entry).host;
+  const site = (h: string) => h.replace(/^(www|m|mobile)\./, "");
+  const named =
+    (state.block ?? []).some((e) => hostMatches(d.host, hostOf(e))) ||
+    (cfg?.block ?? []).some((e) => hostMatches(d.host, hostOf(e))) ||
+    rules.some((r) => r.hosts.some((h) => hostMatches(d.host, site(h))));
+  return named ? d : { block: false };
+}
+
+/** The blocked page's address for a refused URL. `base` is the extension's blocked.html URL. */
+export const blockedPageUrl = (base: string, url: string): string => `${base}?url=${encodeURIComponent(url)}`;
+
+/**
+ * Where a search box on the blocked page should go: the site's own search page, when the site has one
+ * and the mode lets it load. `searchUrl` is the site's path prefix, such as "/results?search_query=".
+ */
+export function searchPageFor(
+  url: string,
+  state: Pick<PcState, "mode" | "allow" | "block">,
+  file: ModesFile,
+  rules: Array<Pick<SiteRule, "hosts" | "searchUrl" | "name">>,
+): { name: string; base: string } | null {
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return null;
+  }
+  if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+  const rule = rules.find((r) => r.searchUrl && r.hosts.some((h) => hostMatches(u.hostname, h) || hostMatches(h, u.hostname)));
+  if (!rule?.searchUrl) return null;
+  const host = rule.hosts.includes(u.hostname) ? u.hostname : rule.hosts[0]!;
+  const base = `https://${host}${rule.searchUrl}`;
+  if (decideUrl(`${base}test`, state, file).block) return null;
+  return { name: rule.name, base };
 }
 
 /** The bundled rule sets from packages/rules/modes.json. */
