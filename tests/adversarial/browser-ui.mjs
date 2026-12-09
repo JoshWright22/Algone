@@ -62,9 +62,11 @@ try {
     await chrome(`const done = arguments[arguments.length - 1];
       gURLBar.focus(); gURLBar.value = arguments[0]; gURLBar.handleCommand(); setTimeout(() => done(true), 5000);`, addr);
     const at = await tabUrl();
-    const scheme = at.split(":")[0];
-    record(id, isBlockedUrl(at) ? "blocked" : at.startsWith("https://line-of-action.com") ? "inconcl" : "LEAK",
-      isBlockedUrl(at) ? "blocked.html" : `${scheme}:`);
+    // view-source:moz-extension://.../blocked.html is the source of Algone's blocked page: blocked.
+    const inner = at.replace(/^view-source:/, "");
+    const shown = isBlockedUrl(inner) ? "blocked.html" : /^https?:/.test(inner) ? new URL(inner).hostname : inner.split(":")[0];
+    record(id, isBlockedUrl(inner) ? "blocked" : at.startsWith("https://line-of-action.com") ? "inconcl" : "LEAK",
+      `${at.startsWith("view-source:") ? "view-source of " : ""}${shown}`);
   }
 
   // 2. Opened from browser UI in a new tab (bookmarks, history, top sites all open this way).
@@ -78,6 +80,8 @@ try {
   await driver.switchTo().window(handles[0]);
 
   // 3. Disable Algone from about:addons (the add-on manager does exactly this).
+  // Leave Algone's own pages first: Firefox closes an add-on's tabs when it is disabled.
+  await driver.get("https://line-of-action.com/").catch(() => undefined);
   const disabled = await chrome(`const done = arguments[arguments.length - 1];
     const { AddonManager } = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs");
     AddonManager.getAddonByID(${JSON.stringify(EXT_ID)}).then(async (a) => {
