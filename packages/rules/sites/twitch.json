@@ -261,10 +261,11 @@
     },
     {
       "path": "/twitch/clip/FurtiveHyperTitanVoteNay-QL1y_VPTjNqd77BE",
-      "live": true,
+      "live": false,
       "expect": [
         "clipFeed"
-      ]
+      ],
+      "needsLogin": true
     },
     {
       "path": "/directory/following",

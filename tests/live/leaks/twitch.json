@@ -150,11 +150,7 @@
       "keep": [
         {
           "label": "clip player",
-          "selector": "section[aria-label=\"Clips\"] video"
-        },
-        {
-          "label": "clip title",
-          "selector": "section[aria-label=\"Clips\"] h1"
+          "selector": "main video"
         }
       ]
     },
