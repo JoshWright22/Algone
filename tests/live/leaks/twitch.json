@@ -173,6 +173,22 @@
           "selector": "[data-a-target=\"video-player\"] video"
         }
       ]
+    },
+    {
+      "path": "/twitch/clip/FurtiveHyperTitanVoteNay-QL1y_VPTjNqd77BE",
+      "action": "seekEnd",
+      "hidden": [
+        {
+          "label": "next clip button",
+          "selector": "button[aria-label=\"Next clip\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "clip player",
+          "selector": "main video"
+        }
+      ]
     }
   ]
 }

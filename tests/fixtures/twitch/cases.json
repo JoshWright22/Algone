@@ -118,6 +118,20 @@
         "a[role=\"tab\"][href=\"/directory/following\"]",
         "a[href=\"/search\"]"
       ]
+    },
+    {
+      "name": "live channel: the raid countdown banner goes, player, chat and follow stay",
+      "url": "https://www.twitch.tv/samplechannel",
+      "fixture": "channel-raid",
+      "hidden": [
+        "#raid-banner"
+      ],
+      "visible": [
+        "[data-a-target=\"video-player\"] video",
+        "[data-test-selector=\"chat-room-component-layout\"]",
+        "[data-a-target=\"follow-button\"]",
+        "[data-a-target=\"tray-search-input\"]"
+      ]
     }
   ]
 }

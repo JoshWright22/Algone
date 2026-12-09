@@ -25,6 +25,9 @@
     "explore": [
       "/feed/explore*",
       "/feed/trending*"
+    ],
+    "embed": [
+      "/embed/*"
     ]
   },
   "elements": [
@@ -80,6 +83,22 @@
         ".videowall-endscreen",
         ".ytp-fullscreen-grid-stills-container",
         "a.ytp-modern-videowall-still"
+      ]
+    },
+    {
+      "id": "playerSuggestions",
+      "label": "More videos inside the player (embedded players and full screen)",
+      "group": "Watch page",
+      "class": "algorithmic",
+      "selectors": [
+        ".ytFullscreenVideoRecommendationsHost",
+        ".ytmFullscreenRelatedVideosEntryPointViewModelHost",
+        ".fullscreen-watch-next-entrypoint-wrapper",
+        ".ytp-pause-overlay",
+        ".ytp-pause-overlay-container",
+        ".ytp-suggestion-set",
+        ".ytp-related-on-error-overlay",
+        "a.ytp-videowall-still"
       ]
     },
     {
@@ -241,6 +260,11 @@
       "path": "/",
       "selector": "a[title=\"Subscriptions\"]",
       "label": "Subscriptions link"
+    },
+    {
+      "path": "/embed/aqz-KE-bpKQ",
+      "selector": "video.html5-main-video",
+      "label": "Embedded player"
     }
   ],
   "probes": [
@@ -276,9 +300,18 @@
   "feedUrls": [
     "/feeds/videos.xml"
   ],
+  "embeds": {
+    "hosts": [
+      "www.youtube.com",
+      "www.youtube-nocookie.com"
+    ],
+    "paths": [
+      "/embed/*"
+    ]
+  },
   "verified": {
     "date": "2026-12-08",
     "method": "live-logged-in",
-    "notes": "Signed in and logged out in Firefox Developer Edition and Chromium, with uBlock Origin: home, watch (sidebar, end-screen video wall, no autoplay into the next video), search (Shorts shelves and single Shorts results), a channel page, subscriptions, hashtag and trending pages, and m.youtube.com home, watch and search. The leak checks were also run without Algone to prove they see the feed. Not reached: embedded players on other sites, the notifications panel's recommendations."
+    "notes": "Signed in and logged out in Firefox Developer Edition and Chromium, with uBlock Origin: home, watch (sidebar, end-screen video wall, no autoplay into the next video), search (Shorts shelves and single Shorts results), a channel page, subscriptions, hashtag and trending pages, and m.youtube.com home, watch and search. The leak checks were also run without Algone to prove they see the feed. Not reached: embedded players on other sites, the notifications panel's recommendations. 2026-12-09, logged out in Chromium and Firefox: players embedded in another page (youtube.com and youtube-nocookie.com /embed/, framed on a local page) hide the 'More videos' button, the recommendations drawer, the pause overlay and end walls (playerSuggestions) while the video plays; a fixture covers the older overlay names."
   }
 }

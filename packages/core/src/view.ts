@@ -78,6 +78,6 @@ function overlayAdded(rule: SiteRule, overlay?: Overlay | null) {
 /** Short-video loops stay hidden during a break. TikTok is short video throughout. */
 function isShortVideo(site: string, el: { id: string; effect?: string }): boolean {
   if (site === "tiktok") return true;
-  if (el.effect === "stopAutoplay" || el.effect === "shortsToWatch") return true;
+  if (el.effect && ["stopAutoplay", "shortsToWatch", "loopMedia", "stayOnPage"].includes(el.effect)) return true;
   return /shorts|reels|watchfeed|clips|spotlight/i.test(el.id);
 }

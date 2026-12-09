@@ -19,7 +19,7 @@ async function currentTab(): Promise<{ id: number; here: Here | null }> {
   const [tab] = await api.tabs.query({ active: true, currentWindow: true });
   if (tab?.id === undefined) return { id: -1, here: null };
   try {
-    const here = (await api.tabs.sendMessage(tab.id, { t: "whichSite" })) as Here;
+    const here = (await api.tabs.sendMessage(tab.id, { t: "whichSite" }, { frameId: 0 })) as Here;
     return { id: tab.id, here };
   } catch {
     return { id: tab.id, here: null };

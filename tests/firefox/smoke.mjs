@@ -10,9 +10,17 @@ import { addUbo, muted } from "./quiet.mjs";
 
 const ext = resolve("apps/extension/dist-test/firefox");
 const html = readFileSync("tests/fixtures/youtube/watch.html", "utf8");
-const server = createServer((_req, res) => {
+const embed = readFileSync("tests/fixtures/youtube/embed.html", "utf8");
+const server = createServer((req, res) => {
   res.setHeader("content-type", "text/html");
-  res.end(html);
+  if (req.headers.host?.startsWith("news.localhost")) {
+    // Another site's page with an embedded YouTube player.
+    res.end(`<!doctype html><html><body><h1>News</h1><iframe id="yt" width="640" height="360" src="http://youtube.localhost:${port}/embed/sample01"></iframe></body></html>`);
+  } else if (req.url?.startsWith("/embed/")) {
+    res.end(embed);
+  } else {
+    res.end(html);
+  }
 }).listen(0);
 const port = server.address().port;
 
@@ -54,6 +62,30 @@ try {
   // The panel iframe proves extension pages load inside a page under Firefox.
   const frames = await driver.findElements(By.css('iframe[data-algone-panel="save"]'));
   check("save panel iframe mounted", frames.length === 1);
+
+  // A YouTube player embedded in another site: Algone runs in that frame only.
+  await driver.get(`http://news.localhost:${port}/`);
+  await driver.sleep(1500);
+  check("Algone leaves the other site's page alone", (await driver.executeScript(
+    `return document.documentElement.hasAttribute("data-algone-show")`,
+  )) === false);
+  await driver.switchTo().frame(await driver.findElement(By.css("iframe#yt")));
+  const framed = await driver.executeScript(`
+    const shown = (s) => { const e = document.querySelector(s); return !!e && e.getClientRects().length > 0; };
+    return {
+      ran: document.documentElement.hasAttribute("data-algone-show"),
+      route: document.documentElement.getAttribute("data-algone-route"),
+      more: shown("#more-videos"), recs: shown("#recs"), pause: shown("#pause-overlay"),
+      video: shown("video.html5-main-video"), title: shown("#title"),
+      panels: document.querySelectorAll("iframe[data-algone-panel]").length,
+    };
+  `);
+  await driver.switchTo().defaultContent();
+  console.log(framed);
+  check("content script ran in the embedded player", framed.ran === true && framed.route === "embed");
+  check("embedded player's suggestions hidden", !framed.more && !framed.recs && !framed.pause);
+  check("embedded player's video and title stay", framed.video && framed.title);
+  check("no Algone panels inside the embedded player", framed.panels === 0);
 } catch (e) {
   console.error(e);
   failed = true;

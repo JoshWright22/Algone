@@ -44,6 +44,24 @@
       "visible": [
         "yt-searchbox"
       ]
+    },
+    {
+      "name": "an embed page opened on its own: player suggestions go, the player, title and Watch on YouTube stay",
+      "url": "https://www.youtube.com/embed/sample01",
+      "fixture": "embed",
+      "hidden": [
+        "#more-videos",
+        "#recs",
+        "#pause-overlay",
+        "#endscreen",
+        "a.media-item-thumbnail-container"
+      ],
+      "visible": [
+        "video.html5-main-video",
+        "#title",
+        "#watch-on",
+        "#play"
+      ]
     }
   ]
 }

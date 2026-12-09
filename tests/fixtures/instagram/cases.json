@@ -65,6 +65,48 @@
         "main video",
         "[aria-label=\"Navigate to next Reel\"]"
       ]
+    },
+    {
+      "name": "Following feed (/?variant=following) stays: it is the people you follow; Explore, Reels and suggestions go",
+      "url": "https://www.instagram.com/?variant=following",
+      "fixture": "following",
+      "hidden": [
+        "a[href=\"/explore/\"]",
+        "a[href=\"/reels/\"]",
+        "a[href=\"/explore/people/\"]"
+      ],
+      "visible": [
+        "#post1",
+        "#post2",
+        "#following-tab",
+        "#for-you",
+        "a[href=\"/direct/inbox/\"]"
+      ]
+    },
+    {
+      "name": "Favorites feed (/?variant=favorites) stays too",
+      "url": "https://www.instagram.com/?variant=favorites",
+      "fixture": "following",
+      "hidden": [
+        "a[href=\"/explore/\"]"
+      ],
+      "visible": [
+        "#post1",
+        "#post2"
+      ]
+    },
+    {
+      "name": "any other variant is still the For you feed, hidden",
+      "url": "https://www.instagram.com/?variant=home",
+      "fixture": "following",
+      "hidden": [
+        "#post1",
+        "#post2"
+      ],
+      "visible": [
+        "#following-tab",
+        "a[href=\"/direct/inbox/\"]"
+      ]
     }
   ]
 }

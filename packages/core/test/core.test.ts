@@ -208,6 +208,11 @@ describe("isWeakening", () => {
     expect(v.show).not.toContain(tok("autoplay"));
     expect(v.effects).toContain("autoplay");
     expect(computeView(b, rt(), yt, NOW + 60_001).show).not.toContain(tok("home"));
+    // Clip feeds and raids are autoplay too: they stay stopped during a break.
+    const twitch = siteMap().twitch as SiteRule;
+    const tv = computeView(b, rt(), twitch, NOW);
+    expect(tv.effects).toEqual(expect.arrayContaining(["clipFeed", "raids"]));
+    expect(tv.show).toContain("twitch.home");
   });
   it("breaks: at most 24 hours, one a week", () => {
     expect(checkBreak(NOW + 3_600_000, rt(), NOW)).toBeNull();

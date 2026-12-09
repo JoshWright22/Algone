@@ -1,3 +1,4 @@
+import { matchRoutes } from "../../packages/engine/src/routes";
 import { SITES } from "../../packages/rules/src/index";
 import { expect, FIXTURES, getStorage, isHiddenEl, isVisibleEl, setStorage, test, waitAttrs } from "./harness";
 
@@ -10,7 +11,10 @@ test("default rules hide the feed and keep protected items, on every site", asyn
       await page.goto(`https://${host}${path}`);
       await waitAttrs(page);
       for (const p of site.protected) {
-        if (new URL(`https://x${p.path}`).pathname !== path) continue;
+        const u = new URL(`https://x${p.path}`);
+        if (u.pathname !== path) continue;
+        // A protected page that differs by its query (Instagram's /?variant=following) is another page.
+        if (matchRoutes(site.routes, u.pathname, u.search).join() !== matchRoutes(site.routes, path, "").join()) continue;
         const present = await page.evaluate((s) => !!document.querySelector(s), p.selector);
         if (present) {
           expect(await isVisibleEl(page, p.selector), `${site.id} ${p.label} must stay visible`).toBe(true);

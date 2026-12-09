@@ -63,8 +63,13 @@ const { SITES, compileSiteCss, BASE_CSS } = await (async () => {
   return import(`file:///${out.replaceAll("\\", "/")}`);
 })();
 
+/** Embedded players (youtube.com/embed/...) on any page: their own entry, in every frame. */
+const embedMatches = (s) => (s.embeds ? s.embeds.hosts.flatMap((h) => s.embeds.paths.map((p) => `https://${h}${p}`)) : []);
+
 function manifest(target) {
-  const hosts = SITES.flatMap((s) => s.hosts.map((h) => `https://${h}/*`));
+  const siteHosts = SITES.flatMap((s) => s.hosts.map((h) => `https://${h}/*`));
+  const embedHosts = SITES.flatMap((s) => (s.embeds?.hosts ?? []).map((h) => `https://${h}/*`));
+  const hosts = [...new Set([...siteHosts, ...embedHosts])];
   const m = {
     manifest_version: 3,
     name: "Algone: Algorithm Control",
@@ -83,14 +88,28 @@ function manifest(target) {
     host_permissions: hosts,
     // github.com is a supported site, so "Sign in with GitHub" needs no extra permission.
     optional_host_permissions: ["https://en.wikipedia.org/*"],
-    content_scripts: SITES.map((s) => ({
-      matches: s.hosts.map((h) => `https://${h}/*`),
-      css: ["css/base.css", `css/${s.id}.css`],
-      js: ["content.js"],
-      run_at: "document_start",
-      all_frames: false,
-    })),
-    web_accessible_resources: [{ resources: ["panel.html", "panel.js", "theme.css", "fonts/*"], matches: hosts }],
+    content_scripts: [
+      ...SITES.map((s) => {
+        // The site's own embed pages are left to the embed entry below, so the script runs once.
+        const own = embedMatches(s).filter((m) => s.hosts.some((h) => m.startsWith(`https://${h}/`)));
+        return {
+          matches: s.hosts.map((h) => `https://${h}/*`),
+          ...(own.length ? { exclude_matches: own } : {}),
+          css: ["css/base.css", `css/${s.id}.css`],
+          js: ["content.js"],
+          run_at: "document_start",
+          all_frames: false,
+        };
+      }),
+      ...SITES.filter((s) => s.embeds).map((s) => ({
+        matches: embedMatches(s),
+        css: ["css/base.css", `css/${s.id}.css`],
+        js: ["content.js"],
+        run_at: "document_start",
+        all_frames: true,
+      })),
+    ],
+    web_accessible_resources: [{ resources: ["panel.html", "panel.js", "theme.css", "fonts/*"], matches: siteHosts }],
   };
   if (target === "chrome" || target === "edge") {
     m.background = { service_worker: "background.js" };
@@ -128,6 +147,12 @@ function manifest(target) {
     m.host_permissions.push(local);
     m.content_scripts[0].matches.push(local);
     m.web_accessible_resources[0].matches.push(local);
+    // The Firefox smoke test also frames a local YouTube embed.
+    const embedEntry = m.content_scripts.find((c) => c.all_frames && c.matches.some((x) => x.includes("youtube")));
+    if (embedEntry) {
+      embedEntry.matches.push("http://youtube.localhost/embed/*");
+      m.content_scripts[0].exclude_matches = [...(m.content_scripts[0].exclude_matches ?? []), "http://youtube.localhost/embed/*"];
+    }
     if (!m.permissions.includes("tabs")) m.permissions.push("tabs");
   }
   return m;

@@ -1,19 +1,58 @@
 import type { View } from "@algone/core";
+import { markOwnMove } from "./stay";
 import type { PageEffect, PageSite } from "./types";
 
 const clicked = new WeakSet<Element>();
+/** Per selector: the switch last clicked off, and whether it was seen off since. */
+const switchedOff = new Map<string, { el: Element; seenOff: boolean }>();
 
-function clickOnce(selector: string | undefined): void {
-  if (!selector) return;
-  let el: Element | null = null;
+function query(selector: string | undefined): Element[] {
+  if (!selector) return [];
   try {
-    el = document.querySelector(selector);
+    return [...document.querySelectorAll(selector)];
   } catch {
-    return;
+    return [];
   }
+}
+
+/** Clicks the first match once, so the user can still pick the other tab afterwards. */
+function clickOnce(selector: string | undefined): void {
+  const el = query(selector)[0];
   if (el instanceof HTMLElement && !clicked.has(el)) {
     clicked.add(el);
     el.click();
+  }
+}
+
+/**
+ * Clicks a switch off whenever the selector (which names its "on" state) matches: YouTube turns
+ * autoplay back on when it rebuilds the player or loads the next video. The same element is
+ * clicked again only after it was seen off, so a click the site ignores is never repeated
+ * (repeating it could switch the setting back and forth).
+ */
+function clickWhenOn(selector: string | undefined): void {
+  if (!selector) return;
+  const prev = switchedOff.get(selector);
+  if (prev && !prev.seenOff) {
+    let on = false;
+    try {
+      on = prev.el.isConnected && prev.el.matches(selector);
+    } catch {
+      on = false;
+    }
+    if (!on) prev.seenOff = true;
+  }
+  const el = query(selector)[0];
+  if (!(el instanceof HTMLElement)) return;
+  if (prev && prev.el === el && !prev.seenOff) return;
+  switchedOff.set(selector, { el, seenOff: false });
+  el.click();
+}
+
+/** A looping video never ends, so a feed waiting for the end never moves to the next one. */
+function loopMedia(selector: string | undefined): void {
+  for (const el of query(selector)) {
+    if (el instanceof HTMLMediaElement && !el.loop) el.loop = true;
   }
 }
 
@@ -23,14 +62,25 @@ export function shortsTarget(pathname: string): string | null {
   return id ? `/watch?v=${id}` : null;
 }
 
+/** Algone's own same-site move. Marked so the stayOnPage effect never undoes it. */
+export function moveTo(path: string, replace = true): void {
+  markOwnMove(path);
+  if (replace) location.replace(path);
+  else location.assign(path);
+}
+
 export function runEffects(effects: PageEffect[], active: string[], routes: string[]): void {
   for (const e of effects) {
     if (!active.includes(e.id)) continue;
     if (e.effect === "shortsToWatch") {
       const target = shortsTarget(location.pathname);
-      if (target) location.replace(target);
-    } else if (e.effect === "stopAutoplay" || (e.effect === "selectTab" && routes.includes("home"))) {
+      if (target) moveTo(target);
+    } else if (e.effect === "stopAutoplay") {
+      clickWhenOn(e.selector);
+    } else if (e.effect === "selectTab" && routes.includes("home")) {
       clickOnce(e.selector);
+    } else if (e.effect === "loopMedia") {
+      loopMedia(e.selector);
     }
   }
 }
@@ -39,5 +89,5 @@ export function runEffects(effects: PageEffect[], active: string[], routes: stri
 export function subscriptionsRedirect(site: PageSite, view: View, routes: string[]): void {
   if (!view.subsFirst || !site.subscriptionsPath || !routes.includes("home")) return;
   const target = site.subscriptionsPath;
-  if (`${location.pathname}${location.search}` !== target) location.replace(target);
+  if (`${location.pathname}${location.search}` !== target) moveTo(target);
 }

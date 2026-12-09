@@ -127,14 +127,16 @@
     },
     {
       "id": "clipFeed",
-      "label": "Next and previous clip in the clip feed",
+      "label": "Clip feed: next and previous clip, and moving on by itself",
       "group": "Clips",
       "class": "algorithmic",
       "selectors": [
         "button[data-a-target=\"clip-feed-next-button\"]",
         "button[data-a-target=\"clip-feed-previous-button\"]",
         "section[aria-label=\"Clips\"] [class*=\"dimmed--\"]"
-      ]
+      ],
+      "effect": "loopMedia",
+      "effectSelector": "section[aria-label=\"Clips\"] video"
     },
     {
       "id": "channelSuggestions",
@@ -156,6 +158,17 @@
         "[data-a-target=\"video-player\"] [class*=\"recommendation\"]",
         "[data-a-target=\"video-player\"] [data-test-selector*=\"recommend\"]"
       ]
+    },
+    {
+      "id": "raids",
+      "label": "Raids and moves to another channel by themselves (stay where you are)",
+      "group": "Channel page",
+      "class": "algorithmic",
+      "selectors": [
+        "[data-test-selector=\"raid-banner\"]",
+        "[class*=\"raid-banner\"]"
+      ],
+      "effect": "stayOnPage"
     },
     {
       "id": "chat",
@@ -289,6 +302,6 @@
   "verified": {
     "date": "2026-12-08",
     "method": "live-logged-in",
-    "notes": "tests/live and tests/firefox passed on desktop signed in and logged out, and on phone (www and m.twitch.tv) logged out; the phone signed-in check was inconclusive because the signed-in marker is desktop-only, with uBlock Origin loaded: home carousel and shelves, side nav Live Channels, Viewers Also Watch and Recommended Categories, the Following page's Recommended channels, search's 'people searching also watch', browse and category pages, offline-channel suggested streamers, and the signed-in clip feed's next/previous buttons are hidden; followed channels, Following tabs, search results, the player, chat and channel tabs stay. The no-Algone run confirmed each leak detector finds items. Not reached: VOD and live-stream end screens and raids (the player cannot be played to its end headless), so endScreen is untested; the clip feed still advances on its own and by scroll, which rules cannot stop."
+    "notes": "tests/live and tests/firefox passed on desktop signed in and logged out, and on phone (www and m.twitch.tv) logged out; the phone signed-in check was inconclusive because the signed-in marker is desktop-only, with uBlock Origin loaded: home carousel and shelves, side nav Live Channels, Viewers Also Watch and Recommended Categories, the Following page's Recommended channels, search's 'people searching also watch', browse and category pages, offline-channel suggested streamers, and the signed-in clip feed's next/previous buttons are hidden; followed channels, Following tabs, search results, the player, chat and channel tabs stay. The no-Algone run confirmed each leak detector finds items. Not reached: VOD and live-stream end screens and raids (the player cannot be played to its end headless), so endScreen is untested; the clip feed still advances on its own and by scroll, which rules cannot stop. 2026-12-09: the clip feed's video now loops (loopMedia) and a move to another channel or video that no click asked for, as a raid does, is undone with a notice (raids, stayOnPage); both are proven on hand-built fixtures only, since raids and the signed-in clip feed cannot be reached logged out. Logged out, the clip page and a past broadcast played to their end stayed put."
   }
 }
