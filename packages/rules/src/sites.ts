@@ -1,5 +1,6 @@
 import abcnews from "../sites/abcnews.json" with { type: "json" };
 import bluesky from "../sites/bluesky.json" with { type: "json" };
+import discord from "../sites/discord.json" with { type: "json" };
 import facebook from "../sites/facebook.json" with { type: "json" };
 import github from "../sites/github.json" with { type: "json" };
 import hackernews from "../sites/hackernews.json" with { type: "json" };
@@ -22,7 +23,7 @@ import type { SiteRule } from "./schema";
 export const SITES = [
   youtube, reddit, x, instagram, facebook, linkedin,
   tiktok, threads, bluesky, twitch, pinterest, substack,
-  hackernews, github, abcnews, tumblr, quora, medium, kick,
+  hackernews, github, abcnews, tumblr, quora, medium, kick, discord,
 ] as unknown as SiteRule[];
 
 export const siteMap = (sites: SiteRule[] = SITES): Record<string, SiteRule> =>

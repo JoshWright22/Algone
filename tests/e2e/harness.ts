@@ -34,6 +34,11 @@ export const FIXTURES: Record<string, Record<string, string>> = {
   "www.quora.com": { "/What-is-the-best-programming-language-10": "quora/question" },
   "medium.com": { "/tag/programming": "medium/tag" },
   "kick.com": { "/": "kick/home", "/destiny": "kick/channel" },
+  "discord.com": {
+    "/channels/@me": "discord/friends", "/channels/@me/100000000000000001": "discord/dm",
+    "/channels/200000000000000001/400000000000000001": "discord/server",
+    "/discovery/servers": "discord/discovery", "/shop": "discord/shop",
+  },
 };
 
 export function fixture(name: string): string {
@@ -42,7 +47,7 @@ export function fixture(name: string): string {
 }
 
 export async function routeFixtures(context: BrowserContext, extra?: (url: URL) => string | null): Promise<void> {
-  await context.route(/^https:\/\/[^/]*(youtube|reddit|x|instagram|facebook|linkedin|tiktok|threads|bsky|twitch|pinterest|substack|ycombinator|github|abc|tumblr|quora|medium|kick)\.[a-z.]+\//, (route) => {
+  await context.route(/^https:\/\/[^/]*(youtube|reddit|x|instagram|facebook|linkedin|tiktok|threads|bsky|twitch|pinterest|substack|ycombinator|github|abc|tumblr|quora|medium|kick|discord)\.[a-z.]+\//, (route) => {
     const url = new URL(route.request().url());
     if (route.request().resourceType() !== "document") return route.fulfill({ status: 204, body: "" });
     const custom = extra?.(url);
