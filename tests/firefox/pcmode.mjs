@@ -14,6 +14,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { Builder } from "selenium-webdriver";
 import firefox from "selenium-webdriver/firefox.js";
+import { addUbo, muted } from "./quiet.mjs";
 
 const KEY_ROOT = "HKCU\\Software\\Mozilla\\NativeMessagingHosts";
 const EXT_ID = "algone@joshwright22.github.io";
@@ -128,7 +129,7 @@ try {
 
   const binary = firefoxBinary();
   check("Firefox Developer Edition found", existsSync(binary));
-  const options = new firefox.Options().addArguments("-headless").setBinary(binary);
+  const options = muted(new firefox.Options().addArguments("-headless").setBinary(binary));
   for (const [k, v] of Object.entries({
     "network.proxy.type": 1,
     "network.proxy.http": "127.0.0.1",
@@ -148,6 +149,7 @@ try {
   const builder = new Builder().forBrowser("firefox").setFirefoxOptions(options);
   if (process.env.GECKODRIVER) builder.setFirefoxService(new firefox.ServiceBuilder(process.env.GECKODRIVER));
   driver = await builder.build();
+  await addUbo(driver);
 
   const id = await driver.installAddon(resolve(ext, "firefox"), true);
   check("personal build installs as a temporary add-on", id === EXT_ID, id);

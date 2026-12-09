@@ -6,7 +6,7 @@
 //   node tests/adversarial/browser-ui.mjs [--keep]
 //
 // A fresh temp profile with install.py, headless, muted, uBlock Origin. Results:
-// test-results/adversarial/browser-ui.json. Needs -remote-allow-system-access (Firefox 138+).
+// test-results/adversarial/browser-ui.json. Needs geckodriver 0.36+ (--allow-system-access).
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
@@ -31,7 +31,7 @@ try {
   ws.setMode("money");
   const inst = runInstaller(ws, { money: profile });
   if (inst.code !== 0) throw new Error(`install.py exited ${inst.code}`);
-  driver = await launch(profile, { work: ws.dir, args: ["-remote-allow-system-access"] });
+  driver = await launch(profile, { work: ws.dir, systemAccess: true });
   await driver.get("https://www.twitch.tv/").catch(() => undefined);
   if (!(await until(driver, async () => isBlockedUrl(await driver.getCurrentUrl()), 15_000))) throw new Error("Algone is not blocking");
 
@@ -77,35 +77,7 @@ try {
   const handles = await driver.getAllWindowHandles();
   await driver.switchTo().window(handles[0]);
 
-  // 3. Picture-in-Picture: start it on an allowed watch page, then switch to Draw (which refuses
-  //    the page). The PiP window must close with the page.
-  await driver.get(WATCH).catch(() => undefined);
-  await driver.sleep(6000);
-  // A WebDriver click counts as a user gesture, so the (muted) video may start.
-  await driver.executeScript(`document.querySelector(".ytp-large-play-button, .ytp-play-button")?.click()`).catch(() => undefined);
-  await driver.sleep(3000);
-  await chrome(`const done = arguments[arguments.length - 1];
-    try {
-      const actor = gBrowser.selectedBrowser.browsingContext.currentWindowGlobal.getActor("PictureInPictureLauncher");
-      actor.sendAsyncMessage("PictureInPicture:KeyToggle");
-    } catch (e) {}
-    setTimeout(() => done(true), 3000);`);
-  const pipCount = () => chrome(`const done = arguments[arguments.length - 1];
-    done([...Services.wm.getEnumerator("Toolkit:PictureInPicture")].length)`);
-  const before = await pipCount();
-  if (!before) {
-    record("pip-after-block", "inconcl", "no PiP window opened headless");
-  } else {
-    ws.setMode("draw");
-    const t0 = Date.now();
-    const blocked = await until(driver, async () => isBlockedUrl(await tabUrl()), 40_000, 1000);
-    const after = await until(driver, async () => ((await pipCount()) === 0 ? "closed" : false), 5000, 500);
-    record("pip-after-block", blocked && after ? "blocked" : "LEAK", `tab blocked=${!!blocked} in ${((Date.now() - t0) / 1000).toFixed(0)} s, PiP windows after=${after ? 0 : "still open"}`);
-    ws.setMode("money");
-    await driver.sleep(35_000);
-  }
-
-  // 4. Disable Algone from about:addons (the add-on manager does exactly this).
+  // 3. Disable Algone from about:addons (the add-on manager does exactly this).
   const disabled = await chrome(`const done = arguments[arguments.length - 1];
     const { AddonManager } = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs");
     AddonManager.getAddonByID(${JSON.stringify(EXT_ID)}).then(async (a) => {
@@ -122,6 +94,37 @@ try {
       AddonManager.getAddonByID(${JSON.stringify(EXT_ID)}).then((a) => a.enable()).then(() => done(true), () => done(false));`);
   } else {
     record("disable-in-about-addons", "blocked", `disable ${disabled}`);
+  }
+  try {
+    // 4. Picture-in-Picture (last: headless PiP can end the session): start it on an allowed watch page, then switch to Draw (which refuses
+    //    the page). The PiP window must close with the page.
+    await driver.get(WATCH).catch(() => undefined);
+    await driver.sleep(6000);
+    // A WebDriver click counts as a user gesture, so the (muted) video may start.
+    await driver.executeScript(`document.querySelector(".ytp-large-play-button, .ytp-play-button")?.click()`).catch(() => undefined);
+    await driver.sleep(3000);
+    await chrome(`const done = arguments[arguments.length - 1];
+      try {
+        const actor = gBrowser.selectedBrowser.browsingContext.currentWindowGlobal.getActor("PictureInPictureLauncher");
+        actor.sendAsyncMessage("PictureInPicture:KeyToggle");
+      } catch (e) {}
+      setTimeout(() => done(true), 3000);`);
+    const pipCount = () => chrome(`const done = arguments[arguments.length - 1];
+      done([...Services.wm.getEnumerator("Toolkit:PictureInPicture")].length)`);
+    const before = await pipCount();
+    if (!before) {
+      record("pip-after-block", "inconcl", "no PiP window opened headless");
+    } else {
+      ws.setMode("draw");
+      const t0 = Date.now();
+      const blocked = await until(driver, async () => isBlockedUrl(await tabUrl()), 40_000, 1000);
+      const after = await until(driver, async () => ((await pipCount()) === 0 ? "closed" : false), 5000, 500);
+      record("pip-after-block", blocked && after ? "blocked" : "LEAK", `tab blocked=${!!blocked} in ${((Date.now() - t0) / 1000).toFixed(0)} s, PiP windows after=${after ? 0 : "still open"}`);
+      ws.setMode("money");
+      await driver.sleep(35_000);
+    }
+  } catch (e) {
+    record("pip-after-block", "inconcl", `session ended: ${String(e?.message ?? e).split("\n")[0].slice(0, 80)}`);
   }
 } catch (e) {
   record("run", "FAIL", String(e?.message ?? e).split("\n")[0].slice(0, 160));

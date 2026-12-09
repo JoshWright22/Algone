@@ -265,6 +265,11 @@ export function startPcMode(): void {
     });
   }
   api.tabs.onRemoved?.addListener((tabId) => recent.delete(tabId));
+  // Addresses neither webRequest nor webNavigation reports, such as view-source: typed in the
+  // address bar (the source of a refused page showed in full). Firefox reports them here.
+  api.tabs.onUpdated?.addListener((tabId, info) => {
+    if (info.url && !/^https?:/.test(info.url)) void checkTab(tabId, info.url);
+  });
 
   api.runtime.onStartup?.addListener(() => void refreshPc());
   api.alarms.onAlarm.addListener((a) => {

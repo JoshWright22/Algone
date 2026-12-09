@@ -173,14 +173,19 @@ export function addonEntry(profile, id) {
  * Starts Developer Edition headless on a profile copy, muted, with uBlock Origin.
  * `private: true` makes every window private (permanent private browsing).
  */
-export async function launch(profile, { private: priv = false, prefs = {}, args = [], firefoxBin = realSetup().firefoxBin, uboXpi = realSetup().ubo, work } = {}) {
+export async function launch(profile, { private: priv = false, prefs = {}, args = [], systemAccess = false, firefoxBin = realSetup().firefoxBin, uboXpi = realSetup().ubo, work } = {}) {
   const options = new firefox.Options().addArguments("-headless", "-profile", resolve(profile), ...args).setBinary(firefoxBin)
     .windowSize({ width: 1366, height: 900 });
   for (const [k, v] of Object.entries({ ...QUIET_PREFS, ...MUTE_PREFS, ...(priv ? { "browser.privatebrowsing.autostart": true } : {}), ...prefs })) {
     options.setPreference(k, v);
   }
   const builder = new Builder().forBrowser("firefox").setFirefoxOptions(options);
-  if (process.env.GECKODRIVER) builder.setFirefoxService(new firefox.ServiceBuilder(process.env.GECKODRIVER));
+  if (process.env.GECKODRIVER || systemAccess) {
+    // Chrome-context scripts (browser UI tests) need geckodriver to pass Firefox -remote-allow-system-access.
+    const service = new firefox.ServiceBuilder(process.env.GECKODRIVER);
+    if (systemAccess) service.addArguments("--allow-system-access");
+    builder.setFirefoxService(service);
+  }
   const driver = await builder.build();
   await driver.sleep(1500);
   // uBlock Origin: active in the copied profile, or a read-only copy as a temporary add-on.

@@ -5,7 +5,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { chromium, test as base, type Page } from "@playwright/test";
-import { getStorage, isHiddenEl, routeFixtures, setStorage, type Harness } from "./harness";
+import { algoneWorker, chromiumArgs, getStorage, isHiddenEl, routeFixtures, setStorage, type Harness } from "./harness";
 
 const OUT = resolve("apps/extension/dist-test/personal");
 const EXT = join(OUT, "chrome");
@@ -23,7 +23,7 @@ const test = base.extend<{ h: Harness }>({
     const context = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), "algone-pc-")), {
       channel: "chromium",
       headless: true,
-      args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
+      args: chromiumArgs(EXT),
       viewport: { width: 1280, height: 800 },
     });
     await routeFixtures(context, (url) => {
@@ -32,8 +32,7 @@ const test = base.extend<{ h: Harness }>({
       if (url.hostname === "www.youtube.com" && url.pathname === "/results") return SEARCH_HTML;
       return null;
     });
-    let worker = context.serviceWorkers()[0];
-    if (!worker) worker = await context.waitForEvent("serviceworker");
+    const worker = await algoneWorker(context);
     const id = worker.url().split("/")[2]!;
     await worker.evaluate(async () => {
       for (let i = 0; i < 50; i++) {

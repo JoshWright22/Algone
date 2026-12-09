@@ -7,13 +7,15 @@ import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { Builder } from "selenium-webdriver";
 import firefox from "selenium-webdriver/firefox.js";
+import { addUbo, muted } from "./quiet.mjs";
 import { loadSites } from "../live/sites.mjs";
 
 const { values: args } = parseArgs({ options: { site: { type: "string" }, wait: { type: "string", default: "7000" } } });
 const ext = resolve("apps/extension/dist-test/firefox");
-const options = new firefox.Options().addArguments("-headless").windowSize({ width: 1280, height: 900 });
+const options = muted(new firefox.Options().addArguments("-headless").windowSize({ width: 1280, height: 900 }));
 if (process.env.FIREFOX_BIN) options.setBinary(process.env.FIREFOX_BIN);
 const driver = await new Builder().forBrowser("firefox").setFirefoxOptions(options).build();
+await addUbo(driver);
 const wait = Number(args.wait);
 
 const state = (sel) => driver.executeScript(`

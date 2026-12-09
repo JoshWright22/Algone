@@ -5,6 +5,24 @@ import { chromium, test as base, type BrowserContext, type Page, type Worker } f
 
 const EXT = resolve("apps/extension/dist-test/chrome");
 
+/**
+ * Every test browser is muted and, when an unpacked uBlock Origin is at ALGONE_TEST_UBO (or the
+ * cache tests/adversarial uses), runs it too (Josh 12/08: no audio, ads blocked). The routed
+ * fixtures reach no real ad server, so the tests pass either way.
+ */
+export function chromiumArgs(ext: string = EXT): string[] {
+  // uBlock Origin Lite: Chromium no longer loads the Manifest V2 uBlock Origin.
+  const cache = join(tmpdir(), "algone-ubo-chromium", "unpacked", "uBOLite.chromium");
+  const ubo = process.env.ALGONE_TEST_UBO ?? (existsSync(join(cache, "manifest.json")) ? cache : "");
+  const exts = ubo ? `${ext},${ubo}` : ext;
+  return [
+    "--mute-audio",
+    "--autoplay-policy=user-gesture-required",
+    `--disable-extensions-except=${exts}`,
+    `--load-extension=${exts}`,
+  ];
+}
+
 export interface Harness {
   context: BrowserContext;
   worker: Worker;
@@ -62,18 +80,24 @@ export async function routeFixtures(context: BrowserContext, extra?: (url: URL) 
   await context.route("https://joshwright22.github.io/**", (r) => r.fulfill({ status: 404, body: "" }));
 }
 
+/** Algone's service worker (uBlock Origin Lite runs one too, at /js/background.js). */
+export async function algoneWorker(context: BrowserContext): Promise<Worker> {
+  const isAlgone = (w: Worker) => new URL(w.url()).pathname === "/background.js";
+  const found = context.serviceWorkers().find(isAlgone);
+  return found ?? context.waitForEvent("serviceworker", { predicate: isAlgone });
+}
+
 export const test = base.extend<{ h: Harness }>({
   // eslint-disable-next-line no-empty-pattern
   h: async ({}, use) => {
     const context = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), "algone-")), {
       channel: "chromium",
       headless: true,
-      args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
+      args: chromiumArgs(),
       viewport: { width: 1280, height: 800 },
     });
     await routeFixtures(context);
-    let worker = context.serviceWorkers()[0];
-    if (!worker) worker = await context.waitForEvent("serviceworker");
+    const worker = await algoneWorker(context);
     const id = worker.url().split("/")[2]!;
     // Wait for install, and close the welcome tab so tests start clean.
     await worker.evaluate(async () => {

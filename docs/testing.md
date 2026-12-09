@@ -62,7 +62,7 @@ Algone allows.
 
 `attacks.mjs` runs on fresh temp profiles (not copies of the real ones, whose PAC filter would hide
 what Algone alone lets through). `browser-ui.mjs` drives Firefox's own UI from its chrome context
-and needs `-remote-allow-system-access`, which `launch()` passes through `args`.
+and needs Firefox started with `-remote-allow-system-access`, which `launch(..., { systemAccess: true })` asks geckodriver (0.36 or newer) for with `--allow-system-access`.
 `found.test.ts` pins each leak these runs found, as a unit test that failed before its fix; it runs
 with `npx vitest run`.
 
