@@ -12,7 +12,7 @@ from [personal-install.md](personal-install.md).
 | `node tests/firefox/smoke.mjs` | The Firefox build loads | CI |
 | `node tests/firefox/pcmode.mjs` | Personal build + test native host: mode switch, Reddit front page, frames | Windows |
 | `node tests/e2e-modes/switch.mjs` | The installed setup on copies of the real mode profiles | Windows, personal install |
-| `node tests/e2e-modes/persite.mjs` | Josh's per-site test, Fun mode, signed in | Windows, signed-in fun profile |
+| `node tests/e2e-modes/persite.mjs` | Josh's per-site test in Fun mode, logged out only (see below) | Windows |
 | `node tests/adversarial/attacks.mjs` | URL, wrapper, front end, redirect, frame, window and in-page attacks on Money and Draw | Windows |
 | `node tests/adversarial/browser-ui.mjs` | URL bar, browser-opened tabs, Picture-in-Picture, disabling Algone | Windows |
 
@@ -26,10 +26,15 @@ Before the Chromium tests: `node apps/extension/scripts/build.mjs --target chrom
   `launch()` does both: uBlock comes from the copied profile, or a read-only copy of the money
   profile's uBlock XPI is installed as a temporary add-on.
 - **Never the real profiles.** The profile tests copy the closed mode profiles to a temp folder
-  (leaving out caches and any one site's storage over 40 MB), run `install.py` on the copies with a
+  without their sign-ins (cookies, site storage, logins, session and history are never copied) or
+  caches, so every copy runs logged out, then run `install.py` on the copies with a
   temp `personal.json` (`--config`), a temp mode file and a test host name, and delete the copies at
   the end. The real mode file and the real `algone_mode` host are only read. A test refuses a
   profile that Firefox holds open.
+- **Never reuse sign-ins.** On 2026-12-08 test browsers ran on copies of signed-in profiles and Josh
+  was logged out: sites revoke a session that shows up from a new device, and Google rotates its
+  session cookies. Tests never copy cookies or site storage, and never start a signed-in profile.
+  Signed-in checks are done by hand in the real profile.
 - **Nothing private in output.** Tests print hosts, paths and pass/fail, never full addresses,
   titles, names or message text. JSON results go to `local-snapshots/` (git-ignored; Playwright empties `test-results/` on every run). Never commit a
   screenshot or page snapshot from a signed-in profile.
@@ -78,7 +83,7 @@ with `npx vitest run`.
 
 ### Last results (2026-12-08)
 
-`attacks.mjs`: 117 attacks on Money and Draw, 116 blocked or working as intended, 1 accepted.
+`attacks.mjs`: 122 attacks on Money and Draw, 121 blocked or working as intended, 1 accepted.
 `browser-ui.mjs`: URL bar, view-source: (shows only the source of the blocked page: the request under it is refused), Reader View and a tab opened from browser UI blocked;
 disabling Algone accepted; Picture-in-Picture inconclusive headless.
 

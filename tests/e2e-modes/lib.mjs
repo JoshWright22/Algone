@@ -12,7 +12,7 @@
 // print only path names and pass/fail. JSON results go to test-results/ (git-ignored).
 import { execFileSync, spawnSync } from "node:child_process";
 import {
-  chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync,
+  chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -76,50 +76,25 @@ export function profileLocked(dir) {
   return r.stdout.trim() === "locked";
 }
 
+// Sign-ins are never copied (Josh 12/08, logged out after tests reused copies of his session
+// cookies: sites revoke a session seen from a new device). Copies keep prefs, add-ons, the PAC
+// filter and the Algone install, and run logged out.
+const SESSION_FILES = /^(cookies\.sqlite.*|webappsstore\.sqlite.*|storage|logins.*\.json|key[34]\.db|signedInUser\.json|sessionCheckpoints\.json|sessionstore.*|formhistory\.sqlite.*|places\.sqlite.*|favicons\.sqlite.*)$/;
+
 // Large or rebuilt-on-start parts of a profile the tests never need.
 const SKIP_TOP = new Set(["cache2", "startupCache", "safebrowsing", "crashes", "minidumps", "datareporting",
   "saved-telemetry-pings", "parent.lock", "lock", ".parentlock", "sessionstore-backups", "sessionstore.jsonlz4",
   "shader-cache", "thumbnails"]);
-const MAX_SITE_STORAGE = 40 * 1024 * 1024;
-
-const dirSize = (p) => {
-  let n = 0;
-  for (const e of readdirSync(p, { withFileTypes: true })) {
-    const f = join(p, e.name);
-    n += e.isDirectory() ? dirSize(f) : statSync(f).size;
-  }
-  return n;
-};
-
 /**
- * Copies a closed profile, leaving out caches and any one site's storage over 40 MB (none of the
- * tested sites keeps that much; sign-ins live in cookies.sqlite and small site storage).
+ * Copies a closed profile without its sign-ins (cookies, site storage, logins, session, history)
+ * or caches. The copy is logged out on every site.
  */
 export function copyProfile(src, dst) {
   if (profileLocked(src)) throw new Error(`a mode profile (${basename(src)}) is open in Firefox; close it or skip it`);
   mkdirSync(dst, { recursive: true });
   for (const e of readdirSync(src, { withFileTypes: true })) {
-    if (SKIP_TOP.has(e.name)) continue;
-    const from = join(src, e.name);
-    const to = join(dst, e.name);
-    if (e.name === "storage" && e.isDirectory()) {
-      cpSync(from, to, {
-        recursive: true,
-        filter: (f) => {
-          const rel = f.slice(from.length + 1).split(/[\\/]/);
-          if (rel.length === 2 && rel[0] === "default") {
-            try {
-              return dirSize(f) <= MAX_SITE_STORAGE;
-            } catch {
-              return false;
-            }
-          }
-          return true;
-        },
-      });
-    } else {
-      cpSync(from, to, { recursive: true });
-    }
+    if (SKIP_TOP.has(e.name) || SESSION_FILES.test(e.name)) continue;
+    cpSync(join(src, e.name), join(dst, e.name), { recursive: true });
   }
   // The copy must not carry the real install's pointer: install.py writes the test one.
   return dst;
