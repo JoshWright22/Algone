@@ -166,6 +166,36 @@ describe("repair against fixture pages", () => {
     }
   }, 60_000);
 
+  // A hand-written page in the shape of a custom-element feed (Reddit-like).
+  const feedPage = (feedTag) => `<!doctype html><html><body>
+    <header><reddit-search-large></reddit-search-large><a href="/r/popular">x</a></header>
+    <nav><shreddit-sidebar-nav></shreddit-sidebar-nav></nav>
+    <main id="main-content"><${feedTag} data-fixture-mark="feed">${"<article><shreddit-post></shreddit-post></article>".repeat(8)}</${feedTag}></main>
+    <aside><shreddit-gallery-carousel></shreddit-gallery-carousel></aside></body></html>`;
+  const redditLike = { id: "home", class: "algorithmic", selectors: ["shreddit-feed"] };
+
+  it("follows a renamed custom element without a last-good record", async () => {
+    await s.setContent(feedPage("shreddit-feed-v2"));
+    const r = await findRepair(s, { element: redditLike, lastGood: null, protectedHere: ["reddit-search-large"] });
+    expect(r.best?.selector).toBe("shreddit-feed-v2");
+  }, 60_000);
+
+  it("refuses to guess when nothing on the page is close enough", async () => {
+    await s.setContent(feedPage("reddit-stream"));
+    const r = await findRepair(s, { element: redditLike, lastGood: null, protectedHere: ["reddit-search-large"] });
+    expect(r.best).toBe(null);
+  }, 60_000);
+
+  it("finds a renamed element from its last-good record even with a new name", async () => {
+    await s.setContent(feedPage("shreddit-feed"));
+    const lastGood = await s.run("describeElements", { elements: { home: ["shreddit-feed"] }, allowAria: true });
+    await s.setContent(feedPage("reddit-stream"));
+    const r = await findRepair(s, { element: redditLike, lastGood: lastGood.home, protectedHere: ["reddit-search-large"] });
+    expect(r.best, JSON.stringify(r.scored.slice(0, 3))).not.toBe(null);
+    expect(await s.run("anyMatch", { selectors: [`${r.best.selector}[data-fixture-mark]`, `[data-fixture-mark] ${r.best.selector}`] })).toBe(true);
+    expect(r.best.selector).not.toMatch(/shreddit-post|article/);
+  }, 60_000);
+
   it("checks the site's other protected pages too", async () => {
     const el = youtubeHome();
     const html = fixture("youtube/home");

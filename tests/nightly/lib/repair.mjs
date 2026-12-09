@@ -14,7 +14,8 @@ import { MARK } from "./inpage.mjs";
 export async function findRepair(session, { element, lastGood = null, protectedHere = [], otherPages = [], allowAria = true, limit = 5 }) {
   const ref = lastGood?.[0] ?? descriptorFromSelectors(element.selectors);
   const oldAttrNames = [...new Set(element.selectors.flatMap((s) => selectorFeatures(s).attrs.map((a) => a.name)))];
-  const opts = { oldRect: lastGood?.[0]?.rect ?? null, oldAttrNames };
+  // Without a last-good record there is less to go on, so ask for a closer match.
+  const opts = { oldRect: lastGood?.[0]?.rect ?? null, oldAttrNames, minSimilarity: lastGood?.length ? 0.5 : 0.6 };
   const targets = await session.run("findSimilar", { ref, limit, allowAria, mark: MARK });
   const old = new Set(element.selectors);
   const pool = new Set(fromOldSelectors(element.selectors));

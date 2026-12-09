@@ -227,8 +227,10 @@ export function similarity(a, b) {
   if (a.tag) {
     // A renamed custom element often keeps its prefix: shreddit-feed -> shreddit-feed-v2.
     const prefix = (t) => (t && t.includes("-") ? t.split("-")[0] : null);
+    const custom = a.tag.includes("-") && b.tag?.includes("-");
+    const grown = custom && (b.tag.startsWith(`${a.tag}-`) || a.tag.startsWith(`${b.tag}-`));
     const near = a.tag !== b.tag && prefix(a.tag) && prefix(a.tag) === prefix(b.tag);
-    add(3, a.tag === b.tag ? 1 : near ? 0.5 : 0);
+    add(3, a.tag === b.tag ? 1 : grown ? 0.8 : near ? 0.3 : 0);
   }
   if (a.id && !isHashed(a.id)) add(3, a.id === b.id);
   for (const [k, v] of Object.entries(a.attrs ?? {})) {
