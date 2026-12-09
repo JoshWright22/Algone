@@ -1,3 +1,4 @@
+import { readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   checkSelector,
@@ -13,9 +14,11 @@ import {
 const known = siteMap();
 const file = (o: object) => JSON.stringify({ schema: 1, rev: 100, sites: {}, ...o });
 const yt = known.youtube!;
+// Every rule file in packages/rules/sites must be registered in sites.ts.
+const FILES = readdirSync("packages/rules/sites").filter((f) => f.endsWith(".json")).length;
 
 describe("bundled rules", () => {
-  it("has 19 sites", () => expect(SITES).toHaveLength(19));
+  it("registers every site file", () => expect(SITES).toHaveLength(FILES));
   it.each(SITES.map((s) => [s.id, s] as const))("%s is valid", (_id, site) => {
     expect(validateSite(site)).toEqual([]);
   });
@@ -145,7 +148,7 @@ describe("validateOverlay", () => {
     const r = validateOverlay(JSON.stringify(pub), known, 0);
     expect(r.ok).toBe(true);
     expect(r.rejected).toEqual([]);
-    expect(Object.keys(r.sites)).toHaveLength(19);
+    expect(Object.keys(r.sites)).toHaveLength(FILES);
   });
 });
 

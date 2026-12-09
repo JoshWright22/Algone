@@ -1,0 +1,202 @@
+{
+  "id": "discord",
+  "name": "Discord",
+  "tier": 2,
+  "hosts": [
+    "discord.com"
+  ],
+  "routes": {
+    "discovery": [
+      "/discovery*",
+      "/guild-discovery*"
+    ],
+    "store": [
+      "/store*",
+      "/shop*",
+      "/quest-home*",
+      "/nitro*"
+    ]
+  },
+  "elements": [
+    {
+      "id": "serverUnreads",
+      "label": "Unread dots on servers",
+      "group": "Server list",
+      "class": "algorithmic",
+      "feed": true,
+      "selectors": [
+        "[data-list-id=\"guildsnav\"] [class*=\"listItem_\"]:has(> [class*=\"guildSeparator_\"]) ~ [role=\"group\"] [class*=\"listItem_\"] > [class*=\"wrapper_\"] > [class*=\"item_\"]:not([class*=\"selected_\"])",
+        "[data-list-id=\"guildsnav\"] [role=\"group\"][aria-label=\"Servers\"] [class*=\"listItem_\"] > [aria-hidden=\"true\"] > span:not([class*=\"selected_\"])"
+      ]
+    },
+    {
+      "id": "serverBadges",
+      "label": "Mention and activity badges on servers",
+      "group": "Server list",
+      "class": "algorithmic",
+      "selectors": [
+        "[data-list-id=\"guildsnav\"] [class*=\"listItem_\"]:has(> [class*=\"guildSeparator_\"]) ~ [role=\"group\"] [class*=\"lowerBadge_\"]",
+        "[data-list-id=\"guildsnav\"] [role=\"group\"][aria-label=\"Servers\"] [class*=\"lowerBadge_\"]",
+        "[data-list-id=\"guildsnav\"] [class*=\"listItem_\"]:has(> [class*=\"guildSeparator_\"]) ~ [role=\"group\"] [class*=\"upperBadge_\"]",
+        "[data-list-id=\"guildsnav\"] [role=\"group\"][aria-label=\"Servers\"] [class*=\"upperBadge_\"]",
+        "nav [class*=\"unreadMentionsIndicatorTop_\"]",
+        "nav [class*=\"unreadMentionsIndicatorBottom_\"]"
+      ]
+    },
+    {
+      "id": "discover",
+      "label": "Discover button",
+      "group": "Server list",
+      "class": "algorithmic",
+      "selectors": [
+        "[data-list-id=\"guildsnav\"] [class*=\"listItem_\"]:has([data-list-item-id=\"guildsnav___guild-discover-button\"])",
+        "[data-list-id=\"guildsnav\"] [class*=\"listItem_\"]:has([class*=\"discoveryIcon_\"])"
+      ]
+    },
+    {
+      "id": "discoverPages",
+      "label": "Discover pages",
+      "group": "Pages",
+      "class": "algorithmic",
+      "selectors": [
+        "[class*=\"sidebar_\"] ~ [class*=\"page_\"]",
+        "[class*=\"content_\"] > [class*=\"page_\"]",
+        "[class*=\"sidebarList_\"]:has(nav[role=\"tablist\"])"
+      ],
+      "routes": [
+        "discovery"
+      ]
+    },
+    {
+      "id": "nitroShopQuests",
+      "label": "Nitro, Shop and Quests links",
+      "group": "Direct messages sidebar",
+      "class": "algorithmic",
+      "selectors": [
+        "nav[class*=\"privateChannels_\"] li:has(a[href=\"/store\"])",
+        "li[role=\"listitem\"]:has(> div > a[data-list-item-id$=\"___nitro\"])",
+        "nav[class*=\"privateChannels_\"] li:has(a[href=\"/shop\"])",
+        "li[role=\"listitem\"]:has(> div > a[data-list-item-id$=\"___shop\"])",
+        "nav[class*=\"privateChannels_\"] li:has(a[href=\"/quest-home\"])",
+        "li[role=\"listitem\"]:has(> div > a[data-list-item-id$=\"___quests\"])"
+      ]
+    },
+    {
+      "id": "storePages",
+      "label": "Nitro, Shop and Quests pages",
+      "group": "Pages",
+      "class": "algorithmic",
+      "selectors": [
+        "[class*=\"sidebar_\"] ~ [class*=\"page_\"]",
+        "[class*=\"content_\"] > [class*=\"page_\"]"
+      ],
+      "routes": [
+        "store"
+      ]
+    },
+    {
+      "id": "activeNow",
+      "label": "Active Now and game activity",
+      "group": "Friends",
+      "class": "algorithmic",
+      "selectors": [
+        "[class*=\"nowPlayingColumn_\"]",
+        "aside.refresh-active-now"
+      ]
+    },
+    {
+      "id": "upsells",
+      "label": "Server boost and gift upsells",
+      "group": "Servers",
+      "class": "algorithmic",
+      "selectors": [
+        "li:has(> [class*=\"containerDefault_\"] > [data-list-item-id^=\"channels___skill-trees\"])",
+        "li:has(> [class*=\"containerDefault_\"] > [role=\"button\"][aria-label=\"Server Boosts\"])",
+        "form [role=\"button\"][aria-label=\"Send a gift\"]",
+        "form [class*=\"container_\"]:has(> [role=\"button\"][aria-label=\"Send a gift\"])"
+      ]
+    },
+    {
+      "id": "channelUnreads",
+      "label": "Unread marks on channels",
+      "group": "Servers",
+      "class": "extra",
+      "selectors": [
+        "li[class*=\"containerDefault_\"] [class*=\"unread_\"]",
+        "[class*=\"modeUnreadImportant_\"] > [class*=\"unread_\"]",
+        "li[class*=\"containerDefault_\"] [class*=\"newBadge_\"]",
+        "[class*=\"sidebarList_\"] [class*=\"unreadBar_\"]"
+      ]
+    }
+  ],
+  "protected": [
+    {
+      "path": "/channels/@me",
+      "selector": "[data-list-id=\"guildsnav\"] [data-list-item-id=\"guildsnav___home\"]",
+      "label": "Direct Messages button"
+    },
+    {
+      "path": "/channels/@me",
+      "selector": "nav[class*=\"privateChannels_\"] a[href^=\"/channels/@me/\"]",
+      "label": "Direct message list"
+    },
+    {
+      "path": "/channels/@me",
+      "selector": "nav[class*=\"privateChannels_\"] [class*=\"searchBar_\"] button",
+      "label": "Find or start a conversation"
+    },
+    {
+      "path": "/channels/@me",
+      "selector": "[data-list-id=\"guildsnav\"] [role=\"group\"] [role=\"treeitem\"]",
+      "label": "Server icons"
+    },
+    {
+      "path": "/channels/@me",
+      "selector": "[data-list-id=\"people-list\"]",
+      "label": "Friends list"
+    },
+    {
+      "path": "/channels/@me",
+      "selector": "section[class*=\"panels_\"] button[aria-label=\"User Settings\"]",
+      "label": "User settings"
+    },
+    {
+      "path": "/channels/@me",
+      "selector": "form [role=\"textbox\"][data-slate-editor=\"true\"]",
+      "label": "Message composer (in a DM or channel)"
+    },
+    {
+      "path": "/channels/@me",
+      "selector": "[class*=\"searchBar_\"] [role=\"combobox\"]",
+      "label": "Message search (in a DM or channel)"
+    },
+    {
+      "path": "/channels/@me",
+      "selector": "ul[aria-label=\"Channels\"] a[href^=\"/channels/\"]",
+      "label": "Channel list (in a server)"
+    }
+  ],
+  "probes": [
+    {
+      "path": "/channels/@me",
+      "live": true,
+      "needsLogin": true,
+      "expect": [
+        "serverUnreads",
+        "discover",
+        "nitroShopQuests",
+        "activeNow"
+      ]
+    }
+  ],
+  "walls": [
+    "input[name=\"email\"]",
+    "input[name=\"password\"]",
+    "[class*=\"qrLogin_\"]"
+  ],
+  "verified": {
+    "date": "2026-12-08",
+    "method": "live-logged-in",
+    "notes": "Web app only (discord.com/channels), signed in, Firefox Developer Edition via tests/firefox/discord.mjs --profile. Friends page, a DM opened by link, a server channel, Discover, Shop and Quests checked. No server had unread messages or mentions that day, so serverBadges and channelUnreads were matched on the hand-built fixture and Discord's own CSS class names only."
+  }
+}
