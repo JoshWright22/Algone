@@ -12,7 +12,7 @@
         "google.com", "duckduckgo.com", "bing.com", "discord.com", "accounts.google.com", "bitwarden.com",
         "localhost", "127.0.0.1"
       ],
-      "block": [],
+      "block": ["discordsays.com"],
       "paths": {
         "artstation.com": { "default": "block", "allow": ["/artwork/**", "/search/**", "/search", "/*/albums/**", "/*"] },
         "cdna.artstation.com": { "default": "allow" },
@@ -45,7 +45,7 @@
         "threads.net", "threads.com", "netflix.com", "hulu.com", "crunchyroll.com", "9gag.com", "primevideo.com",
         "disneyplus.com", "max.com", "store.steampowered.com", "steamcommunity.com", "tumblr.com", "imgur.com",
         "bsky.app", "rumble.com", "dailymotion.com", "chess.com", "lichess.org", "poki.com",
-        "crazygames.com", "itch.io", "coolmathgames.com",
+        "crazygames.com", "itch.io", "coolmathgames.com", "discordsays.com",
         "youtubekids.com", "tv.youtube.com", "news.google.com", "msn.com", "redditmedia.com",
         "pinterest.co.uk", "pinterest.ca", "pinterest.com.au", "pinterest.de", "pinterest.fr", "pinterest.es",
         "pinterest.it", "pinterest.jp", "pinterest.com.mx", "pinterest.nz", "pinterest.ie", "pinterest.ph",
