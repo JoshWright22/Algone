@@ -359,6 +359,16 @@ class FunProfileTests(unittest.TestCase):
                 db.rollback()
                 db.close()
 
+    def test_ensure_keeps_crlf_in_profiles_ini(self):
+        with tempfile.TemporaryDirectory() as d:
+            ini = Path(d) / "profiles.ini"
+            original = ProfilesIniTests.INI.replace("\n", "\r\n").encode("utf-8")
+            ini.write_bytes(original)
+            install.ensure_fun_profile({"profiles": {"fun": str(Path(d) / "fun")}, "cookie_profile": ""}, Logs(), False, ini)
+            data = ini.read_bytes()
+            self.assertTrue(data.startswith(original.rstrip(b"\r\n")))
+            self.assertNotIn(b"\n", data.replace(b"\r\n", b""))
+
     def test_ensure_registers_once_and_never_seeds_over_source(self):
         with tempfile.TemporaryDirectory() as d:
             ini = Path(d) / "profiles.ini"

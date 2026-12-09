@@ -711,7 +711,7 @@ def ensure_fun_profile(cfg: dict, log, dry_run: bool, ini: Path) -> None:
     if not ini.exists():
         log(f"no {ini}; skipping the profile list")
         return
-    text = ini.read_text(encoding="utf-8")
+    text = read_keep_newlines(ini)  # read_text would turn CRLF into LF and rewrite every line
     new = profiles_ini_add(text, "Fun", str(profile))
     if new is None:
         return
