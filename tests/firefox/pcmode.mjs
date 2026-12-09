@@ -222,6 +222,11 @@ try {
     await driver.get("https://www.youtube.com/results?search_query=firefox");
     await driver.sleep(4000);
     check("real: YouTube search loads in Money mode", !(await blocked()));
+    // The page's own route change, seen by the content script (the guard), not a new load.
+    await driver.executeScript(`history.pushState({}, "", "/feed/trending")`);
+    const t3 = Date.now();
+    while (Date.now() - t3 < 5_000 && !(await blocked())) await driver.sleep(100);
+    check("real: an in-page move to YouTube Trending is blocked", await blocked(), `${Date.now() - t3} ms`);
     await driver.get("https://www.youtube.com/feed/trending");
     await driver.sleep(1500);
     check("real: YouTube Trending is blocked in Money mode", await blocked());
