@@ -1,0 +1,75 @@
+{
+  "$comment": "PC modes (Josh 12/08). Draw: drawing references only. Money: work, docs, GitHub, YouTube search and watch, Reddit threads; fun sites blocked. Fun: every site, feeds off. Host patterns match the host and its subdomains. Path patterns: '*' is one path segment, '**' is any rest (also none). The first matching host in 'paths' decides that host's pages.",
+  "modes": {
+    "draw": {
+      "label": "Draw",
+      "strict": true,
+      "default": "block",
+      "allow": [
+        "line-of-action.com", "quickposes.com", "posemaniacs.com", "sketchdaily.net", "drawabox.com",
+        "proko.com", "unsplash.com", "pexels.com", "commons.wikimedia.org", "upload.wikimedia.org",
+        "wikipedia.org", "sketchfab.com", "krita.org", "artstation.com", "pinterest.com", "google.com",
+        "duckduckgo.com", "bing.com", "discord.com", "accounts.google.com", "bitwarden.com", "localhost",
+        "127.0.0.1"
+      ],
+      "block": [],
+      "paths": {
+        "artstation.com": { "default": "block", "allow": ["/artwork/**", "/search/**", "/search", "/*/albums/**", "/*"] },
+        "pinterest.com": { "default": "block", "allow": ["/search/**", "/pin/**", "/login/**", "/*/*"] },
+        "google.com": { "default": "block", "allow": ["/search", "/imgres", "/url", "/images"] },
+        "accounts.google.com": { "default": "allow" },
+        "discord.com": { "default": "allow", "block": ["/discovery/**", "/discovery", "/store/**", "/store", "/shop/**", "/shop", "/quest-home", "/nitro"] }
+      }
+    },
+    "money": {
+      "label": "Money",
+      "strict": true,
+      "default": "allow",
+      "allow": [],
+      "block": [
+        "twitch.tv", "kick.com", "x.com", "twitter.com", "instagram.com", "tiktok.com", "facebook.com",
+        "threads.net", "threads.com", "netflix.com", "hulu.com", "crunchyroll.com", "9gag.com", "primevideo.com",
+        "disneyplus.com", "max.com", "store.steampowered.com", "steamcommunity.com", "tumblr.com", "imgur.com",
+        "bsky.app", "rumble.com", "dailymotion.com", "chess.com", "lichess.org", "poki.com",
+        "crazygames.com", "itch.io", "coolmathgames.com"
+      ],
+      "paths": {
+        "youtube.com": {
+          "default": "block",
+          "allow": [
+            "/", "/results", "/watch", "/playlist", "/embed/**", "/@*", "/@*/videos", "/@*/streams", "/@*/playlists",
+            "/@*/search", "/channel/**", "/c/**", "/feed/subscriptions", "/feed/history", "/feed/playlists",
+            "/feed/library", "/feed/you", "/account/**", "/account", "/signin", "/redirect", "/live/*", "/logout",
+            "/premium", "/paid_memberships", "/t/**", "/howyoutubeworks/**"
+          ]
+        },
+        "youtu.be": { "default": "allow" },
+        "reddit.com": {
+          "default": "block",
+          "allow": [
+            "/r/*/comments/**", "/comments/**", "/r/*/s/*", "/search", "/search/**", "/r/*/search", "/r/*/search/**",
+            "/r/*/wiki/**", "/r/*/wiki", "/r/*/about", "/r/*/about/**", "/message/**", "/chat/**", "/chat",
+            "/settings/**", "/settings", "/login", "/login/**", "/register", "/account/**", "/media", "/gallery/*",
+            "/prefs/**", "/notifications", "/password", "/verification/**", "/submit", "/r/*/submit", "/svc/**"
+          ]
+        },
+        "redd.it": { "default": "allow" },
+        "news.ycombinator.com": {
+          "default": "block",
+          "allow": ["/item", "/user", "/login", "/reply", "/submit", "/from", "/hnsearch"]
+        },
+        "discord.com": { "default": "allow", "block": ["/discovery/**", "/discovery", "/store/**", "/store", "/shop/**", "/shop", "/quest-home", "/nitro"] },
+        "pinterest.com": { "default": "block", "allow": ["/search/**", "/pin/**", "/login/**"] },
+        "linkedin.com": { "default": "allow", "block": ["/feed", "/feed/**"] }
+      }
+    },
+    "fun": {
+      "label": "Fun",
+      "strict": false,
+      "default": "allow",
+      "allow": [],
+      "block": [],
+      "paths": {}
+    }
+  }
+}

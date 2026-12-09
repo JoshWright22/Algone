@@ -24,3 +24,4 @@ export * from "./deviceFlow";
 export * from "./validatePatch";
 export * from "./apps";
 export * from "./subscriptions";
+export * from "./pcMode";
