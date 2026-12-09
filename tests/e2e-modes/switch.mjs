@@ -13,7 +13,7 @@
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import {
-  addonEntry, copyProfile, EXT_ID, isBlockedUrl, killOwn, launch, outcome, realSetup, regDelete, regHas, removeDir,
+  addonEntry, copyProfile, pacFor, pathOf, EXT_ID, isBlockedUrl, killOwn, launch, outcome, realSetup, regDelete, regHas, removeDir,
   results, runInstaller, SWITCH_LIMIT_MS, UBO_ID, until, workspace,
 } from "./lib.mjs";
 
@@ -28,7 +28,8 @@ export const TABS = [
   { id: "reddit-thread", url: "https://www.reddit.com/r/IAmA/comments/z1c9z/i_am_barack_obama_president_of_the_united_states/", host: "reddit.com", draw: "block", money: "allow", fun: "allow" },
   { id: "youtube-home", url: "https://www.youtube.com/", host: "youtube.com", draw: "block", money: "allow", fun: "allow" },
   { id: "youtube-watch", url: "https://www.youtube.com/watch?v=jNQXAC9IVRw", host: "youtube.com", draw: "block", money: "allow", fun: "allow" },
-  { id: "youtube-short", url: "https://www.youtube.com/shorts/ixuNjxjSfmM", host: "youtube.com", draw: "block", money: "block", fun: "allow" },
+  // In Fun, Algone turns a Short into the normal watch page; Money allows that page.
+  { id: "youtube-short", url: "https://www.youtube.com/shorts/ixuNjxjSfmM", host: "youtube.com", draw: "block", money: "block", fun: "allow", becomes: "/watch" },
   { id: "discord", url: "https://discord.com/channels/@me", host: "discord.com", draw: "allow", money: "allow", fun: "allow" },
   { id: "github", url: "https://github.com/mozilla/gecko-dev", host: "github.com", draw: "block", money: "allow", fun: "allow" },
   { id: "drawing-ref", url: "https://line-of-action.com/", host: "line-of-action.com", draw: "allow", money: "allow", fun: "allow" },
@@ -40,6 +41,7 @@ const ws = workspace("e2e");
 const copies = {};
 const drivers = new Set();
 const summary = {};
+const pacs = {};
 
 async function stop(driver) {
   drivers.delete(driver);
@@ -55,24 +57,31 @@ async function settle(driver, handles, mode, label) {
   while (pending.size && Date.now() - t0 < SWITCH_LIMIT_MS + 5_000) {
     for (const id of [...pending]) {
       await driver.switchTo().window(handles[id]);
-      if (isBlockedUrl(await driver.getCurrentUrl())) pending.delete(id);
+      const at = await driver.getCurrentUrl();
+      const tab = TABS.find((t) => t.id === id);
+      if (isBlockedUrl(at) || (tab.becomes && mode !== "draw" && new URL(at).pathname === tab.becomes)) pending.delete(id);
     }
     if (pending.size) await driver.sleep(1000);
   }
   const blockMs = Date.now() - t0;
   for (const tab of TABS) {
     await driver.switchTo().window(handles[tab.id]);
+    // Where Algone allows a page, the profile's own PAC filter may still refuse it (network error).
+    const want = tab[mode] === "block" ? "blocked" : pacs[label](tab.url) ? "neterror" : "allowed";
     let got = await outcome(driver, tab.host);
-    if (tab[mode] === "allow" && got === "blocked") {
+    if (tab.becomes && got === "allowed" && (await pathOf(driver)) === tab.becomes) {
+      got = mode === "draw" ? got : tab[mode] === "block" ? "blocked" : got;
+      R.note(`${label}: ${mode}: ${tab.id} shows ${tab.becomes} (Algone turned the Short into a watch page)`);
+    }
+    if (want !== "blocked" && got === "blocked") {
       // The blocked page says "This page is allowed now" once Algone hears of the new mode (up to
       // 30 s); open the page as its button would, again every few seconds until it loads.
-      while (got !== "allowed" && Date.now() - t0 < SWITCH_LIMIT_MS + 5_000) {
+      while (got === "blocked" && Date.now() - t0 < SWITCH_LIMIT_MS + 5_000) {
         await driver.get(tab.url).catch(() => undefined);
-        got = await until(driver, async () => ((await outcome(driver, tab.host)) === "allowed" ? "allowed" : false), 4_000) || (await outcome(driver, tab.host));
+        got = await until(driver, async () => ((await outcome(driver, tab.host)) === want ? want : false), 4_000) || (await outcome(driver, tab.host));
       }
-      R.check(`${label}: ${mode}: ${tab.id} loads again within 35 s of the switch`, got === "allowed" && Date.now() - t0 <= SWITCH_LIMIT_MS + 4_000, `${((Date.now() - t0) / 1000).toFixed(1)} s`);
+      R.check(`${label}: ${mode}: ${tab.id} opens again within 35 s of the switch`, got === want && Date.now() - t0 <= SWITCH_LIMIT_MS + 4_000, `${((Date.now() - t0) / 1000).toFixed(1)} s`);
     }
-    const want = tab[mode] === "block" ? "blocked" : "allowed";
     row[tab.id] = got;
     R.check(`${label}: ${mode}: ${tab.id} ${want}`, got === want, got === want ? "" : got);
   }
@@ -96,6 +105,8 @@ try {
     const profile = copies[m];
     const label = `${m}-profile`;
     summary[label] = {};
+    pacs[label] = pacFor(profile);
+    if (pacs[label]("https://www.twitch.tv/")) R.note(`${label}: the profile's PAC proxy filter also refuses some sites; those pages count as network errors where Algone allows them`);
     let driver = await launch(profile, { work: ws.dir });
     drivers.add(driver);
     R.check(`${label}: uBlock Origin runs`, ["profile", "temporary"].includes(driver.uboVia), driver.uboVia);

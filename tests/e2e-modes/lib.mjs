@@ -17,6 +17,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
+import vm from "node:vm";
 import { Builder } from "selenium-webdriver";
 import firefox from "selenium-webdriver/firefox.js";
 
@@ -172,8 +173,8 @@ export function addonEntry(profile, id) {
  * Starts Developer Edition headless on a profile copy, muted, with uBlock Origin.
  * `private: true` makes every window private (permanent private browsing).
  */
-export async function launch(profile, { private: priv = false, prefs = {}, firefoxBin = realSetup().firefoxBin, uboXpi = realSetup().ubo, work } = {}) {
-  const options = new firefox.Options().addArguments("-headless", "-profile", resolve(profile)).setBinary(firefoxBin)
+export async function launch(profile, { private: priv = false, prefs = {}, args = [], firefoxBin = realSetup().firefoxBin, uboXpi = realSetup().ubo, work } = {}) {
+  const options = new firefox.Options().addArguments("-headless", "-profile", resolve(profile), ...args).setBinary(firefoxBin)
     .windowSize({ width: 1366, height: 900 });
   for (const [k, v] of Object.entries({ ...QUIET_PREFS, ...MUTE_PREFS, ...(priv ? { "browser.privatebrowsing.autostart": true } : {}), ...prefs })) {
     options.setPreference(k, v);
@@ -212,10 +213,51 @@ export async function until(driver, fn, ms, step = 500) {
 
 export const isBlockedUrl = (u) => /^moz-extension:\/\/[^/]+\/blocked\.html\?url=/.test(u ?? "");
 
-/** "blocked" | "allowed" | "other" for the current tab; `host` is the host the tab should show. */
+/**
+ * The profile's own proxy auto-config (a PAC file some mode profiles use as a second, older
+ * filter). Returns url -> true when that PAC sends the page to a dead proxy, so the browser shows
+ * a network error instead of the site. No PAC: always false.
+ */
+export function pacFor(profile) {
+  let text = "";
+  for (const f of ["user.js", "prefs.js"]) {
+    try {
+      text += readFileSync(join(profile, f), "utf8");
+    } catch {
+      // Missing file.
+    }
+  }
+  const type = [...text.matchAll(/user_pref\("network\.proxy\.type",\s*(\d+)\)/g)].pop()?.[1];
+  const at = [...text.matchAll(/user_pref\("network\.proxy\.autoconfig_url",\s*"([^"]+)"\)/g)].pop()?.[1];
+  if (type !== "2" || !at?.startsWith("file:///")) return () => false;
+  let src;
+  try {
+    src = readFileSync(decodeURIComponent(at.slice("file:///".length)), "utf8");
+  } catch {
+    return () => false;
+  }
+  const sandbox = {
+    dnsDomainIs: (h, d) => h.toLowerCase().endsWith(d.toLowerCase()),
+    shExpMatch: (s, p) => new RegExp(`^${p.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".")}$`).test(s),
+    isPlainHostName: (h) => !h.includes("."),
+    localHostOrDomainIs: (h, d) => h === d || d.startsWith(`${h}.`),
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(src, sandbox, { timeout: 1000 });
+  return (url) => {
+    const host = new URL(url).hostname;
+    return /PROXY|SOCKS/i.test(String(sandbox.FindProxyForURL(url, host))) && !/DIRECT/i.test(String(sandbox.FindProxyForURL(url, host)));
+  };
+}
+
+/** "blocked" | "allowed" | "neterror" | "other" for the current tab; `host` is the host the tab should show. */
 export async function outcome(driver, host) {
   const u = await driver.getCurrentUrl();
   if (isBlockedUrl(u)) return "blocked";
+  if (u.startsWith("about:neterror")) return "neterror";
+  // Marionette reports the address that failed, not the error page shown in its place.
+  const doc = await driver.executeScript("return document.documentURI").catch(() => "");
+  if (typeof doc === "string" && /^about:(neterror|certerror)/.test(doc)) return "neterror";
   try {
     const h = new URL(u).hostname;
     return h === host || h.endsWith(`.${host}`) || host.endsWith(`.${h}`) ? "allowed" : `other:${h}`;
