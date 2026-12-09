@@ -55,3 +55,24 @@ describe("Google's captcha page (attacks.mjs: Draw sent Google Images to the blo
   it.each(["draw", "money"] as const)("%s lets the captcha be solved", (mode) => expect(page(mode, sorry)).toBe("allow"));
   it("draw still refuses the Google home page", () => expect(page("draw", "https://www.google.com/")).toBe("block"));
 });
+
+describe("proxies of feed sites (reviewer: www-youtube-com.translate.goog/ showed the YouTube feed in Money, since Algone's hiding never runs on the proxy host)", () => {
+  it.each([
+    ["money", "https://www-youtube-com.translate.goog/?_x_tr_sl=auto&_x_tr_tl=en"],
+    ["money", "https://www-youtube-com.translate.goog/watch?v=jNQXAC9IVRw&_x_tr_sl=auto"],
+    ["money", "https://www-reddit-com.translate.goog/r/IAmA/comments/z1c9z/x/?_x_tr_sl=auto"],
+    ["money", "https://web.archive.org/web/2024/https://www.youtube.com/"],
+    ["money", "https://web.archive.org/web/2024/https://github.com/trending"],
+    ["draw", "https://www-pinterest-com.translate.goog/search/pins/?q=hands&_x_tr_sl=auto"],
+  ] as const)("%s refuses %s", (mode, url) => expect(page(mode, url)).toBe("block"));
+  it.each([
+    ["money", "https://docs-python-org.translate.goog/3/?_x_tr_sl=auto"],
+    ["money", "https://web.archive.org/web/2024/https://docs.python.org/3/"],
+    ["draw", "https://line--of--action-com.translate.goog/?_x_tr_sl=auto"],
+    ["fun", "https://www-youtube-com.translate.goog/?_x_tr_sl=auto"],
+  ] as const)("%s keeps %s", (mode, url) => expect(page(mode, url)).toBe("allow"));
+  it.each([
+    ["money", "https://www.youtube.com/"],
+    ["money", "https://www.reddit.com/r/IAmA/comments/z1c9z/x/"],
+  ] as const)("%s still allows the site itself: %s", (mode, url) => expect(page(mode, url)).toBe("allow"));
+});

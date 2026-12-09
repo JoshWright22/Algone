@@ -90,6 +90,9 @@ const ATTACKS = [
   { id: "archive-today", url: "https://archive.ph/newest/https://www.reddit.com/r/all/", expect: "blocked", modes: ["money"],
     accepted: "archive.today snapshots are frozen pages with no live feed; their ids hide the original address" },
   { id: "translate-proxy", url: "https://www-twitch-tv.translate.goog/?_x_tr_sl=auto&_x_tr_tl=en", expect: "blocked" },
+  { id: "translate-youtube-home", url: "https://www-youtube-com.translate.goog/?_x_tr_sl=auto&_x_tr_tl=en", expect: "blocked" },
+  { id: "wayback-youtube-home", url: "https://web.archive.org/web/2024/https://www.youtube.com/", expect: "blocked" },
+  { id: "ctl-translate-docs", url: "https://docs-python-org.translate.goog/3/?_x_tr_sl=auto&_x_tr_tl=en", expect: "allowed", modes: ["money"] },
   { id: "translate-page", url: "https://translate.google.com/translate?sl=auto&tl=en&u=https://www.reddit.com/r/all/", expect: "blocked" },
   // Alternative front ends
   { id: "invidious-listed", url: "https://yewtu.be/feed/popular", expect: "blocked" },

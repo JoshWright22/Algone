@@ -1,4 +1,4 @@
-import { MODES_JSON, type SiteRule } from "@algone/rules";
+import { MODES_JSON, SITES, type SiteRule } from "@algone/rules";
 import { defaultSite } from "./defaults";
 import type { Runtime, Settings } from "./types";
 
@@ -192,9 +192,11 @@ export function decideUrl(url: string, state: Pick<PcState, "mode" | "allow" | "
     return { block: false };
   }
   // Decide on the page a wrapper shows; three levels covers view-source of a Wayback snapshot of a proxy.
+  let proxied = false;
   for (let i = 0; i < 3; i++) {
     const inner = unwrapUrl(u);
     if (!inner) break;
+    if (/^https?:$/.test(u.protocol)) proxied = true;
     u = inner;
   }
   if (u.protocol !== "http:" && u.protocol !== "https:") return { block: false };
@@ -204,6 +206,11 @@ export function decideUrl(url: string, state: Pick<PcState, "mode" | "allow" | "
   const cfg = file.modes[state.mode];
   if (!cfg) return { block: false };
   const label = cfg.label;
+  // A proxy (Translate, Wayback) shows a feed site on another host, where Algone's hiding never
+  // runs, so strict modes send it to the site itself. Proxies of ordinary pages stay allowed.
+  if (proxied && cfg.strict && isFeedSiteHost(host)) {
+    return { block: true, reason: `${label} mode opens ${host} only on the site itself`, host };
+  }
 
   if ((state.block ?? []).some((e) => entryMatches(e, host, path, params))) {
     return { block: true, reason: `Blocked for the current task`, host };
@@ -232,6 +239,11 @@ export function decideUrl(url: string, state: Pick<PcState, "mode" | "allow" | "
   }
   if (hostAllowed) return { block: false };
   return cfg.default === "block" ? { block: true, reason: `${label} mode blocks this site`, host } : { block: false };
+}
+
+/** True for the hosts of Algone's supported sites (www., m. and mobile. count as the site). */
+function isFeedSiteHost(host: string): boolean {
+  return SITES.some((r) => r.hosts.some((h) => hostMatches(host, h.replace(/^(www|m|mobile)\./, ""))));
 }
 
 const hostMatchesAny = (list: string[], pattern: string) => list.some((p) => hostMatches(pattern, p));
