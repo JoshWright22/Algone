@@ -47,7 +47,8 @@ Algone is `0.1.0`. It is not in any store yet.
 | Tests | Passing in CI: unit, Chromium, Firefox smoke, mobile typecheck and bundle |
 | Rules checked on the real site, logged out | YouTube (and its mobile home), Reddit, TikTok, Twitch, Bluesky, Pinterest, Threads, Hacker News, ABC News (Australia), Kick, Instagram Explore only |
 | Rules not checked on the real site | X, Facebook, LinkedIn, Substack, and Instagram's home feed. GitHub, Tumblr, Quora and Medium passed logged out only on their public pages; their signed-in feeds are unchecked |
-| Logged-in check | Not run. Needs a maintainer's accounts |
+| Rules checked on the real site, logged in | Discord web app (discord.com): server unread dots and badges, Discover, Nitro, Shop and Quests, Active Now and boost upsells hidden; DMs, composer, search, servers, channels, friends and settings kept. Checked in Firefox Developer Edition with `node tests/firefox/discord.mjs --profile <dir>`. The desktop app is not covered |
+| Logged-in check | Discord only. Other sites need a maintainer's accounts |
 | Website and privacy policy | Live at <https://joshwright22.github.io/Algone/> |
 | Store listings | Drafted in `store/`, not submitted |
 | GitHub Releases | Nightly prereleases. No stable release yet |

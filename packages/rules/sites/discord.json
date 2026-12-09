@@ -196,7 +196,7 @@
   ],
   "verified": {
     "date": "2026-12-08",
-    "method": "fixture",
-    "notes": "Web app only (discord.com/channels). Hand-built fixture mirrors the signed-in page structure."
+    "method": "live-logged-in",
+    "notes": "Web app only (discord.com/channels), signed in, Firefox Developer Edition via tests/firefox/discord.mjs --profile. Friends page, a DM opened by link, a server channel, Discover, Shop and Quests checked. No server had unread messages or mentions that day, so serverBadges and channelUnreads were matched on the hand-built fixture and Discord's own CSS class names only."
   }
 }
