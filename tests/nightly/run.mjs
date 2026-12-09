@@ -3,7 +3,7 @@
 //   node tests/nightly/run.mjs [--dry-run] [--site <id>] [--no-push] [--no-agent]
 // Exit code 0 when every site passes or was repaired, 1 otherwise.
 import { execFileSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -111,7 +111,11 @@ if (!dry) {
   }
   const after = git("rev-parse", "HEAD");
   const lockChanged = before !== after && git("diff", "--name-only", before, after).split("\n").includes("package-lock.json");
-  if (lockChanged || !existsSync("node_modules")) {
+  // The scheduled task pulls before this script starts, so also compare the lock file with
+  // what npm last installed.
+  const installed = "node_modules/.package-lock.json";
+  const stale = !existsSync(installed) || statSync("package-lock.json").mtimeMs > statSync(installed).mtimeMs;
+  if (lockChanged || stale) {
     {
       const r = await sh("npm", ["ci", "--no-audit", "--no-fund"], { timeoutMin: 10 });
       if (r.code) {
@@ -155,7 +159,7 @@ if (args.break) {
 // b. Build, then check: Chromium logged out, Firefox logged out, Firefox signed in.
 const build = await buildTest();
 if (build.code) {
-  note("build failed");
+  note(`build failed: ${build.why}`);
   report.stillBroken = ["build"];
   await finish(1);
 }

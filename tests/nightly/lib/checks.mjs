@@ -58,7 +58,20 @@ export function sh(cmd, args, { cwd = process.cwd(), env = {}, timeoutMin = 30, 
   });
 }
 
-export const buildTest = () => sh(process.execPath, ["apps/extension/scripts/build.mjs", "--target", "chrome,firefox", "--test", "--out-dir", "apps/extension/dist-test"], { timeoutMin: 10 });
+const buildOnce = () => sh(process.execPath, ["apps/extension/scripts/build.mjs", "--target", "chrome,firefox", "--test", "--out-dir", "apps/extension/dist-test"], { timeoutMin: 30 });
+
+/**
+ * The test builds. A build takes seconds, but firefighter can pause a spot job for a long time
+ * and the timer keeps running (12/09 3:30 AM: killed while paused), so it gets 30 minutes and
+ * one more try. On failure, `why` says whether it timed out or what the build printed last.
+ */
+export async function buildTest() {
+  let r = await buildOnce();
+  if (r.code) r = await buildOnce();
+  if (!r.code) return r;
+  const tail = r.out.trim().split("\n").slice(-3).join(" | ").slice(0, 200);
+  return { ...r, why: r.timedOut ? "timed out (paused or hung)" : `exit ${r.code}: ${tail}` };
+}
 
 /** Chromium live check (tests/live/run.mjs), logged out. */
 export async function chromiumLive(sites, { only = null, out = "test-results/nightly/live" } = {}) {
