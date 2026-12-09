@@ -725,6 +725,36 @@ def ensure_fun_profile(cfg: dict, log, dry_run: bool, ini: Path) -> None:
 # ---------------------------------------------------------------- main
 
 
+def policies_apply(text: str, enable: bool) -> str:
+    """Developer Edition's policies.json with Algone allowed in private windows (or that entry removed)."""
+    data = json.loads(text) if text.strip() else {}
+    policies = data.setdefault("policies", {})
+    settings = policies.setdefault("ExtensionSettings", {})
+    if enable:
+        settings[ADDON_ID] = {**settings.get(ADDON_ID, {}), "private_browsing": True}
+    else:
+        settings.pop(ADDON_ID, None)
+        if not settings:
+            policies.pop("ExtensionSettings")
+    return json.dumps(data, indent=2) + "\n"
+
+
+def install_policies(firefox: Path, log, dry_run: bool, enable: bool = True) -> None:
+    """Private windows would skip every block, so Algone runs there too (policy file next to firefox.exe)."""
+    if not firefox.is_file():
+        log("skipped policies.json: Firefox Developer Edition not found")
+        return
+    path = firefox.parent / "distribution" / "policies.json"
+    old = path.read_text(encoding="utf-8") if path.is_file() else ""
+    new = policies_apply(old, enable)
+    if json.loads(new) == (json.loads(old) if old.strip() else {}):
+        return
+    if not dry_run:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        write_atomic(path, new)
+    log(f"{'allowed' if enable else 'removed'} Algone in private windows ({path})")
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--profiles", default=",".join(MODES), help="modes to install, e.g. draw,money")
@@ -772,6 +802,7 @@ def main(argv: list[str] | None = None) -> int:
         prune_addon_dirs(addon_root, all_profiles, log, args.dry_run)
         if set(modes) == set(MODES):
             uninstall_host(host_dir, args.host_name, log, args.dry_run)
+            install_policies(Path(cfg.get("firefox", "")), log, args.dry_run, enable=False)
         else:
             log("kept the native host (other modes may still use it)")
         log("uninstalled")
@@ -808,6 +839,7 @@ def main(argv: list[str] | None = None) -> int:
             pending.append(m)
     prune_addon_dirs(addon_root, all_profiles, log, args.dry_run)
     install_host(host_dir, args.host_name, log, args.dry_run)
+    install_policies(Path(cfg.get("firefox", "")), log, args.dry_run)
     if pending:
         log(f"not finished for {', '.join(pending)} (profile running)")
         return 3

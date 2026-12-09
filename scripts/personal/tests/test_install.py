@@ -440,3 +440,27 @@ class CheckProfileTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PoliciesTest(unittest.TestCase):
+    def test_allows_private_windows_and_keeps_other_policies(self):
+        old = json.dumps({"policies": {"DisableTelemetry": True, "ExtensionSettings": {"x@y": {"installation_mode": "blocked"}}}})
+        new = json.loads(install.policies_apply(old, True))
+        self.assertTrue(new["policies"]["DisableTelemetry"])
+        self.assertEqual(new["policies"]["ExtensionSettings"]["x@y"], {"installation_mode": "blocked"})
+        self.assertEqual(new["policies"]["ExtensionSettings"][install.ADDON_ID], {"private_browsing": True})
+
+    def test_starts_from_nothing_and_removes_cleanly(self):
+        on = install.policies_apply("", True)
+        self.assertTrue(json.loads(on)["policies"]["ExtensionSettings"][install.ADDON_ID]["private_browsing"])
+        self.assertEqual(json.loads(install.policies_apply(on, False)), {"policies": {}})
+
+    def test_writes_next_to_firefox_only_when_changed(self):
+        with tempfile.TemporaryDirectory() as d:
+            ff = Path(d) / "firefox.exe"
+            ff.write_text("")
+            lines: list[str] = []
+            install.install_policies(ff, lines.append, False)
+            install.install_policies(ff, lines.append, False)
+            self.assertEqual(len(lines), 1)
+            self.assertTrue((Path(d) / "distribution" / "policies.json").is_file())
