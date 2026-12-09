@@ -317,8 +317,8 @@ export function results(name) {
     console.log(`note ${label}${detail ? `  (${detail})` : ""}`);
   };
   const save = (extra = {}) => {
-    mkdirSync("test-results/e2e-modes", { recursive: true });
-    writeFileSync(join("test-results/e2e-modes", `${name}.json`), JSON.stringify({ at: new Date().toISOString(), lines, ...extra }, null, 2));
+    mkdirSync("local-snapshots/e2e-modes", { recursive: true });
+    writeFileSync(join("local-snapshots/e2e-modes", `${name}.json`), JSON.stringify({ at: new Date().toISOString(), lines, ...extra }, null, 2));
   };
   return { check, note, save, failed: () => failed, lines };
 }

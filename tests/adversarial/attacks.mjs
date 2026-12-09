@@ -9,7 +9,7 @@
 //
 // Each attack ends as "blocked" (Algone's blocked page, a cancelled frame, a closed window) or
 // "leak" (the refused content loaded). Rows marked `accepted` are known and kept on purpose; the
-// reason is in docs/testing.md. Results: test-results/adversarial/attacks.json (git-ignored).
+// reason is in docs/testing.md. Results: local-snapshots/adversarial/attacks.json (git-ignored).
 // Prints hosts and paths only.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -300,8 +300,8 @@ try {
   server.close();
   regDelete(ws.hostKey);
   if (regHas(ws.hostKey)) failed = true;
-  mkdirSync("test-results/adversarial", { recursive: true });
-  writeFileSync("test-results/adversarial/attacks.json", JSON.stringify({ at: new Date().toISOString(), results: out }, null, 2));
+  mkdirSync("local-snapshots/adversarial", { recursive: true });
+  writeFileSync("local-snapshots/adversarial/attacks.json", JSON.stringify({ at: new Date().toISOString(), results: out }, null, 2));
   if (!args.keep) await removeDir(ws.dir);
 }
 const bad = out.filter((r) => r.status === "LEAK" || r.status === "BROKEN");

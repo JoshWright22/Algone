@@ -6,7 +6,7 @@
 //   node tests/adversarial/browser-ui.mjs [--keep]
 //
 // A fresh temp profile with install.py, headless, muted, uBlock Origin. Results:
-// test-results/adversarial/browser-ui.json. Needs geckodriver 0.36+ (--allow-system-access).
+// local-snapshots/adversarial/browser-ui.json. Needs geckodriver 0.36+ (--allow-system-access).
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
@@ -136,8 +136,8 @@ try {
   await driver?.quit().catch(() => undefined);
   killOwn(profile);
   regDelete(ws.hostKey);
-  mkdirSync("test-results/adversarial", { recursive: true });
-  writeFileSync("test-results/adversarial/browser-ui.json", JSON.stringify({ at: new Date().toISOString(), results: out }, null, 2));
+  mkdirSync("local-snapshots/adversarial", { recursive: true });
+  writeFileSync("local-snapshots/adversarial/browser-ui.json", JSON.stringify({ at: new Date().toISOString(), results: out }, null, 2));
   if (!args.keep) await removeDir(ws.dir);
 }
 process.exit(out.some((r) => r.status === "LEAK" || r.status === "FAIL") ? 1 : 0);

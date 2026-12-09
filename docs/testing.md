@@ -31,7 +31,7 @@ Before the Chromium tests: `node apps/extension/scripts/build.mjs --target chrom
   the end. The real mode file and the real `algone_mode` host are only read. A test refuses a
   profile that Firefox holds open.
 - **Nothing private in output.** Tests print hosts, paths and pass/fail, never full addresses,
-  titles, names or message text. JSON results go to `test-results/` (git-ignored). Never commit a
+  titles, names or message text. JSON results go to `local-snapshots/` (git-ignored; Playwright empties `test-results/` on every run). Never commit a
   screenshot or page snapshot from a signed-in profile.
 - **Read only on the sites.** No posting, voting, following, liking, messaging or settings changes.
 - Long runs go through the shared machine's queue: `firefighter run --minutes 30 --name "Algone <what>" -- node <test>`.
@@ -52,7 +52,17 @@ The draw and money profiles also carry an older PAC proxy filter (`network.proxy
 The test reads that PAC and expects a network error, not the site, where the PAC refuses a page that
 Algone allows.
 
-<!-- results-switch -->
+Last run (2026-12-08, Developer Edition, both copies): 118 checks passed.
+
+| Tab | Draw | Money | Fun |
+|---|---|---|---|
+| Twitch, Reddit front page | blocked | blocked | loads (draw profile: PAC network error) |
+| Reddit thread, YouTube home, YouTube watch, GitHub repo | blocked | loads | loads |
+| YouTube Short | blocked | blocked | loads as the watch page (Algone moves Shorts to /watch), which Money then allows |
+| Discord web, drawing reference | loads | loads | loads |
+
+Refused tabs reached the blocked page within 35 s of every switch. Restart, private window and
+no-host fallback (draw blocks Twitch, fun allows it, whatever the file says) all passed.
 
 ## tests/e2e-modes/persite.mjs
 
@@ -66,4 +76,36 @@ and needs Firefox started with `-remote-allow-system-access`, which `launch(...,
 `found.test.ts` pins each leak these runs found, as a unit test that failed before its fix; it runs
 with `npx vitest run`.
 
-<!-- results-attacks -->
+### Last results (2026-12-08)
+
+`attacks.mjs`: 117 attacks on Money and Draw, 116 blocked or working as intended, 1 accepted.
+`browser-ui.mjs`: URL bar, view-source: (shows only the source of the blocked page: the request under it is refused), Reader View and a tab opened from browser UI blocked;
+disabling Algone accepted; Picture-in-Picture inconclusive headless.
+
+Blocked, nothing to fix: http, upper case, trailing dot, mobile hosts; Shorts, Trending, Explore,
+Gaming, Mixes, YouTube Music home; Reddit front page, /best, /r/all, /r/popular, subreddit listings,
+old., np., sh. hosts; GitHub Trending; Wayback snapshots; Translate proxies and translate.google.com;
+listed Invidious, Redlib and Nitter instances; google.com/url, DuckDuckGo and Facebook redirectors;
+server 302, meta refresh, script and form redirects; Twitch player and /r/all frames; window.open
+and target=_blank; pushState, replaceState and router clicks on YouTube and Reddit; Back/Forward
+around a blocked in-page move; Twitch as the startup home page; Reader View; tabs opened by browser
+UI (bookmarks, history, top sites, URL-bar suggestions all open this way).
+
+Fixed (each with a test in `found.test.ts` that failed first):
+
+| Leak | Fix |
+|---|---|
+| An unlisted Invidious instance showed its popular feed in Money | `blockLabels` in `modes.json`: hosts named invidious, piped, redlib, libreddit, teddit, nitter, proxitok, poketube, rimgo, safetwitch, twineo (or those words plus a digit or "-") are blocked in Draw and Money, frames too |
+| Discord Activities (games, Watch Together) load in discordsays.com frames | `discordsays.com` blocked in Draw and Money |
+| Draw sent Google image search to the blocked page when Google showed its captcha (/sorry) | `/sorry/**` allowed on google.com in Draw |
+
+Accepted, with reasons:
+
+| Gap | Why it stays | What could close it (Josh decides) |
+|---|---|---|
+| archive.today snapshots (archive.ph) in Money | Frozen copies with no live feed; their short ids hide the original address. Draw blocks them | Add archive.ph/.is/.today to Money's block list (also blocks reading archived work pages) |
+| Disabling Algone in about:addons | Any user can disable an add-on Firefox did not install by policy | `policies.json`: `ExtensionSettings` with `"installation_mode": "force_installed"` and a local `install_url` (needs one XPI for all profiles); `BlockAboutAddons`, `BlockAboutConfig`, `BlockAboutProfiles`, `DisableDeveloperTools` |
+| Other browsers (release Firefox with the everyday profile, Edge, Chrome) | Outside Algone; release Firefox cannot run the unsigned build | The mode switch could close them or apply the same rules to them |
+| Front ends under other names (inv.*, iv.*, new mirrors) in Money | Not on the list and not named by software; Draw blocks every unknown host | Add them as found |
+| Picture-in-Picture after a block | Headless Firefox opened no PiP window, so not shown. Blocking replaces the page, which ends its video, and Firefox closes PiP when its video goes | A manual check: start PiP on a YouTube watch page in Money, switch to Draw |
+| New-tab tiles and URL-bar suggestions show titles of refused sites | Display only; opening one is blocked like any address | None needed |

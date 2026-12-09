@@ -9,7 +9,7 @@
 // blocked the same way, and with the host unregistered the profile's own fallback mode applies.
 //
 // Never touches the real profiles, the real mode file or the real host. Prints paths only, never
-// full addresses, titles or anything from the signed-in pages. Results: test-results/e2e-modes/.
+// full addresses, titles or anything from the signed-in pages. Results: local-snapshots/e2e-modes/.
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import {
