@@ -19,12 +19,16 @@ describe("routes with query conditions", () => {
       expect(r).toContain("subscriptions");
     }
   });
-  it("an unknown variant is neither", () => {
-    expect(matchRoutes(ig, "/", "?variant=other")).toEqual([]);
+  it("any other variant is still the home feed, so it stays hidden", () => {
+    expect(matchRoutes(ig, "/", "?variant=home")).toContain("home");
+    expect(matchRoutes(ig, "/", "?variant=something_new")).toContain("home");
   });
-  it("a query condition without a query object still works", () => {
-    expect(matchRoutes({ a: [{ path: "/x", without: ["q"] }] }, "/x", "")).toEqual(["a"]);
-    expect(matchRoutes({ a: [{ path: "/x", without: ["q"] }] }, "/x", "?q=1")).toEqual([]);
+  it("unless: listed values, or any value with an empty list", () => {
+    const r = { a: [{ path: "/x", unless: { q: [] as string[], v: ["no"] } }] };
+    expect(matchRoutes(r, "/x", "")).toEqual(["a"]);
+    expect(matchRoutes(r, "/x", "?q=1")).toEqual([]);
+    expect(matchRoutes(r, "/x", "?v=no")).toEqual([]);
+    expect(matchRoutes(r, "/x", "?v=yes")).toEqual(["a"]);
   });
   it("YouTube embeds have their own route, and are not watch or home", () => {
     expect(matchRoutes(sites.youtube!.routes, "/embed/abc", "")).toEqual(["embed"]);

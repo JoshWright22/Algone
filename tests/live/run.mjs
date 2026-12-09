@@ -17,8 +17,8 @@ import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { chromium, devices } from "playwright";
 import {
-  groupsFor, inspectInPage, judgePage, muteInPage, planSite, PLAY_BUTTONS, scrollInPage, seekEndInPage, siteOutcome,
-  SIGNED_IN_DEFAULT,
+  FRAME_PLAY_BUTTONS, groupsFor, inspectInPage, judgePage, muteInPage, planSite, PLAY_BUTTONS, scrollInPage, seekEndInPage,
+  siteOutcome, SIGNED_IN_DEFAULT, startFrameHost,
 } from "./checks.mjs";
 import { chromiumArgs, MUTED_ARGS } from "./browsers.mjs";
 import { makeSignedInProfile } from "./profile.mjs";
@@ -83,12 +83,19 @@ async function settled(page, read) {
   }
 }
 
+// Embedded players are checked inside an iframe on a neutral local page.
+const frameHost = await startFrameHost();
+
+/** Where a page's checks run: the tab, or for a framed page the embedded frame (null if it never loaded). */
+const scopeOf = (tab, page) => (page?.frame ? tab.frames().find((f) => f.url().startsWith(`https://${page.host}/`)) ?? null : tab);
+
 async function open(context, url, page) {
   const tab = await context.newPage();
   try {
     const res = await tab.goto(url, { waitUntil: "domcontentloaded", timeout: 30_000 });
     await tab.waitForTimeout(5000);
-    if (page?.scroll) await settled(tab, () => tab.evaluate(scrollInPage));
+    if (page?.frame && !scopeOf(tab, page)) return { page: tab, status: 0, error: "the embedded frame did not load" };
+    if (page?.scroll) await settled(tab, () => scopeOf(tab, page).evaluate(scrollInPage));
     return { page: tab, status: res?.status() ?? 0 };
   } catch (e) {
     return { page: tab, status: 0, error: String(e).split("\n")[0].slice(0, 120) };
@@ -101,7 +108,8 @@ const breakSelectors = (site, groups) => {
 };
 
 async function runPage(site, page, ctxPlain, ctxExt) {
-  const url = `https://${page.host}${page.path}`;
+  const target = `https://${page.host}${page.path}`;
+  const url = page.frame ? frameHost.url(target) : target;
   const groups = groupsFor(site, page, { signedIn });
   const needPlain = page.expect.length > 0 || page.protect.length > 0 || page.keep.length > 0;
   let plainSeen;
@@ -112,9 +120,9 @@ async function runPage(site, page, ctxPlain, ctxExt) {
       await plain.page.close();
       return { outcome: "inconclusive", reasons: [plain.error ?? `HTTP ${plain.status}`] };
     }
-    plainSeen = await settled(plain.page, () => plain.page.evaluate(inspectInPage, breakSelectors(site, groups)));
+    plainSeen = await settled(plain.page, () => scopeOf(plain.page, page).evaluate(inspectInPage, breakSelectors(site, groups)));
     if (page.expect.some((id) => !plainSeen[`el:${id}`].found) && !plainSeen.wall?.found) {
-      snapshot = await plain.page.evaluate(snapshotInPage, { keep: KEEP_ATTRS, loggedIn: signedIn }).catch(() => undefined);
+      snapshot = await scopeOf(plain.page, page).evaluate(snapshotInPage, { keep: KEEP_ATTRS, loggedIn: signedIn }).catch(() => undefined);
     }
     await plain.page.close();
   }
@@ -123,20 +131,23 @@ async function runPage(site, page, ctxPlain, ctxExt) {
     if (ext.error || ext.status >= 400 || ext.status === 0) {
       return { outcome: "inconclusive", reasons: [ext.error ?? `HTTP ${ext.status}`] };
     }
+    const scope = () => scopeOf(ext.page, page);
+    if (!scope()) return { outcome: "inconclusive", reasons: ["the embedded frame did not load"] };
     if (page.action === "seekEnd") {
       // Muted first, then a real click: autoplay is blocked, and a click is a user gesture.
-      await ext.page.evaluate(muteInPage).catch(() => {});
-      await ext.page.locator(PLAY_BUTTONS).first().click({ timeout: 5000 }).catch(() => {});
-      await ext.page.evaluate(muteInPage).catch(() => {});
+      await scope().evaluate(muteInPage).catch(() => {});
+      const buttons = page.frame ? `${FRAME_PLAY_BUTTONS} >> visible=true` : PLAY_BUTTONS;
+      await scope().locator(buttons).first().click({ timeout: 5000 }).catch(() => {});
+      await scope().evaluate(muteInPage).catch(() => {});
     }
-    const after = page.action === "seekEnd" ? await settled(ext.page, () => ext.page.evaluate(seekEndInPage)) : undefined;
+    const after = page.action === "seekEnd" ? await settled(ext.page, () => scope().evaluate(seekEndInPage)) : undefined;
     if (page.action === "seekEnd" && !after) {
       return { outcome: "inconclusive", reasons: ["no video played"] };
     }
-    const extSeen = await settled(ext.page, () => ext.page.evaluate(inspectInPage, groups));
+    const extSeen = await settled(ext.page, () => scope().evaluate(inspectInPage, groups));
     const r = judgePage(site, page, extSeen, plainSeen, { signedIn, after });
     if (r.outcome === "broken" && !snapshot && !signedIn) {
-      snapshot = await ext.page.evaluate(snapshotInPage, { keep: KEEP_ATTRS, loggedIn: signedIn }).catch(() => undefined);
+      snapshot = await scope().evaluate(snapshotInPage, { keep: KEEP_ATTRS, loggedIn: signedIn }).catch(() => undefined);
     }
     return { ...r, snapshot };
   } finally {
@@ -184,8 +195,8 @@ try {
           delete r.snapshot;
         }
         const reason = r.reasons.join("; ");
-        (results[site.id] ??= []).push({ host: page.host, path: page.path, viewport: name, outcome: r.outcome, reason, reasons: r.reasons });
-        console.log(`${r.outcome.padEnd(13)} ${site.id} ${name} ${page.host}${page.path} ${reason}`);
+        (results[site.id] ??= []).push({ host: page.host, path: page.path, viewport: name, ...(page.frame ? { framed: true } : {}), outcome: r.outcome, reason, reasons: r.reasons });
+        console.log(`${r.outcome.padEnd(13)} ${site.id} ${name} ${page.host}${page.path}${page.frame ? " (framed)" : ""} ${reason}`);
       }
     }
     for (const ctx of [plain, ext]) {
@@ -195,6 +206,7 @@ try {
   }
 } finally {
   copied?.cleanup();
+  await frameHost.close();
 }
 
 const summary = {

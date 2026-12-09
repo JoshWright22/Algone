@@ -35,13 +35,14 @@ The validator in `packages/rules/src/schema.ts` runs in the build, in CI, and on
 | `id`, `name` | Site ID and display name | No |
 | `hosts` | Hosts in the manifest. A rule file cannot add one | No |
 | `auxHosts` | Consent and redirect hosts that Algone Browser must allow | No |
-| `routes` | Named paths on the site | Only routes used just by hide elements. Routes used by effects, redirects, panels, or capture are not |
+| `routes` | Named paths on the site. A path, or `{ "path", "query", "unless" }`: `query` values must match, and no `unless` key may have a listed value (an empty list: the key may not be there). Instagram's home is `{ "path": "/", "unless": { "variant": ["following", "favorites"] } }`, so its Following feed is not the home feed | Only routes used just by hide elements. Routes used by effects, redirects, panels, or capture are not |
 | `elements[].id`, `label`, `group` | The toggle shown to the user | Yes |
 | `elements[].class` | `algorithmic` starts hidden. `extra` starts visible | Yes |
 | `elements[].selectors` | What to hide. Each selector is its own array entry | Yes |
 | `elements[].feed` | Marks the main feed, which the mode controls | No |
 | `retired` | A list of element IDs. Turns off bundled elements with no replacement | Yes |
-| `elements[].effect`, `effectSelector` | A behavior built into the extension: `stopAutoplay`, `shortsToWatch`, or `selectTab` | No |
+| `elements[].effect`, `effectSelector` | A behavior built into the extension: `stopAutoplay` (click the switch named by `effectSelector` off, again whenever the site turns it back on), `shortsToWatch`, `selectTab`, `loopMedia` (loop the videos `effectSelector` matches, so a clip feed never moves on), or `stayOnPage` (undo a move to another page of the site that no click, Enter or Back asked for, such as a Twitch raid or Kick host, and offer the link in a small notice) | No |
+| `embeds` | `{ "hosts", "paths" }`: the site's player embedded in other pages (`youtube-nocookie.com/embed/*`). Algone runs in those frames on any page, only to hide the player's own suggestions | No |
 | `slot` | Where a mode draws its content | Yes |
 | `tuned` | Item, title, channel, and kind selectors for Tuned mode | Yes |
 | `capture` | What the save button may read | No |
@@ -87,7 +88,7 @@ A published selector is rejected if it contains `{`, `}`, `<`, `@`, `url(`, a ba
 
    Every test browser is muted and runs uBlock Origin (`tests/live/browsers.mjs`), and cannot reach the published rules file, so the checks test the rules in your checkout. `--signed-in` copies only the named sites' cookies and site storage from a signed-in Firefox profile (`--from <dir>`, or `cookie_profile` in `%LOCALAPPDATA%\Algone\personal.json`) into a throwaway profile, deletes it afterwards, and never prints or saves what it copied. Sites can end a session they see from a new browser, so a signed-in run may sign you out of your real browser; that is why it also needs `--accept-signout`.
 
-   Besides the probes, each site can have leak checks in `tests/live/leaks/<site>.json`: pages a mode allows (a video, a post, search) with detectors for every way back to a feed (sidebars, end screens, autoplay, Shorts, trending links). A visible match fails the check and prints where it sits, so a repair knows what to hide.
+   Besides the probes, each site can have leak checks in `tests/live/leaks/<site>.json`: pages a mode allows (a video, a post, search) with detectors for every way back to a feed (sidebars, end screens, autoplay, Shorts, trending links). A visible match fails the check and prints where it sits, so a repair knows what to hide. A leak page with `"frame": true` is opened inside an iframe on a neutral local page, the way other sites embed a YouTube player, and checked inside that frame. With `"action": "seekEnd"` the video plays to its end, and the check fails if the page then moved on by itself (autoplay, the next clip, a past broadcast's next video).
 6. Update `verified` to match what you actually ran.
 7. Open a PR. After it merges and CI passes, `pages.yml` publishes the rules.
 

@@ -7,6 +7,8 @@
 //     "viewport": "desktop" | "mobile", "signedIn": true (only checked signed in),
 //     "scroll": true (scroll down and back first, so lazy sections load),
 //     "action": "seekEnd" (play the video's last seconds, so end screens and autoplay show),
+//     "frame": true (open the page inside an iframe on a neutral local page, as an embedded
+//                    player is seen on other sites, and check inside that frame),
 //     "hidden": [{ "label": "...", "selector": "...", "max": 0 }],   must not be visible (over max)
 //     "keep":   [{ "label": "...", "selector": "..." }]               must stay visible
 //   }]

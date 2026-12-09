@@ -16,10 +16,11 @@ export const VERIFY_METHODS = [
 export type VerifyMethod = (typeof VERIFY_METHODS)[number];
 
 /**
- * A path, or a path with query conditions: every `query` key must have that value, and every
- * `without` key must be absent (so "/" without "variant" is the home feed, not "/?variant=following").
+ * A path, or a path with query conditions: every `query` key must have that value, and no
+ * `unless` key may have one of its listed values (an empty list: the key may not be there at all).
+ * Instagram's home feed is "/" unless `variant` is following or favorites.
  */
-export type RouteMatcher = string | { path: string; query?: Record<string, string>; without?: string[] };
+export type RouteMatcher = string | { path: string; query?: Record<string, string>; unless?: Record<string, string[]> };
 export type Routes = Record<string, RouteMatcher[]>;
 
 export interface RuleElement {
@@ -172,12 +173,11 @@ function checkRoutes(routes: unknown): string[] {
         errors.push(`wildcard only at end: ${path}`);
       }
       if (typeof m === "object" && m !== null) {
-        const { query, without } = m as { query?: unknown; without?: unknown };
-        if (query !== undefined && (typeof query !== "object" || query === null || Array.isArray(query))) {
-          errors.push(`route ${name}: query must be an object`);
-        }
-        if (without !== undefined && (!Array.isArray(without) || without.some((k) => typeof k !== "string" || !k))) {
-          errors.push(`route ${name}: without must be a list of query keys`);
+        const { query, unless } = m as { query?: unknown; unless?: unknown };
+        const isMap = (v: unknown) => typeof v === "object" && v !== null && !Array.isArray(v);
+        if (query !== undefined && !isMap(query)) errors.push(`route ${name}: query must be an object`);
+        if (unless !== undefined && (!isMap(unless) || Object.values(unless as object).some((v) => !Array.isArray(v) || v.some((x) => typeof x !== "string")))) {
+          errors.push(`route ${name}: unless must map query keys to lists of values`);
         }
       }
     }

@@ -55,6 +55,20 @@
         "input[data-testid=\"search\"]",
         "[data-testid=\"sidebar-following\"]"
       ]
+    },
+    {
+      "name": "channel: the host banner goes, player, chat and search stay",
+      "url": "https://kick.com/samplechannel",
+      "fixture": "channel-host",
+      "hidden": [
+        "#host-banner"
+      ],
+      "visible": [
+        "#video-player video",
+        "[data-testid=\"chat-input\"]",
+        "input[data-testid=\"search\"]",
+        "[data-testid=\"sidebar-following\"]"
+      ]
     }
   ]
 }

@@ -238,6 +238,83 @@
           "selector": "ytm-video-with-context-renderer"
         }
       ]
+    },
+    {
+      "host": "www.youtube-nocookie.com",
+      "path": "/embed/aqz-KE-bpKQ",
+      "frame": true,
+      "hidden": [
+        {
+          "label": "More videos button in an embedded player",
+          "selector": "[class*=\"RelatedVideosEntryPoint\"]"
+        },
+        {
+          "label": "recommended videos in an embedded player",
+          "selector": "a.media-item-thumbnail-container[href*=\"/watch\"]"
+        },
+        {
+          "label": "pause overlay suggestions in an embedded player",
+          "selector": "[class*=\"pause-overlay\"] a[href*=\"/watch\"]"
+        },
+        {
+          "label": "end screen wall in an embedded player",
+          "selector": ".ytp-endscreen-content a, a.ytp-modern-videowall-still, a.ytp-videowall-still"
+        }
+      ],
+      "keep": [
+        {
+          "label": "Embedded player video",
+          "selector": "video"
+        }
+      ]
+    },
+    {
+      "host": "www.youtube-nocookie.com",
+      "path": "/embed/aqz-KE-bpKQ",
+      "frame": true,
+      "action": "seekEnd",
+      "hidden": [
+        {
+          "label": "More videos button in an embedded player",
+          "selector": "[class*=\"RelatedVideosEntryPoint\"]"
+        },
+        {
+          "label": "recommended videos in an embedded player",
+          "selector": "a.media-item-thumbnail-container[href*=\"/watch\"]"
+        },
+        {
+          "label": "pause overlay suggestions in an embedded player",
+          "selector": "[class*=\"pause-overlay\"] a[href*=\"/watch\"]"
+        },
+        {
+          "label": "end screen wall in an embedded player",
+          "selector": ".ytp-endscreen-content a, a.ytp-modern-videowall-still, a.ytp-videowall-still"
+        }
+      ]
+    },
+    {
+      "host": "www.youtube.com",
+      "path": "/embed/aqz-KE-bpKQ",
+      "frame": true,
+      "action": "seekEnd",
+      "hidden": [
+        {
+          "label": "More videos button in an embedded player",
+          "selector": "[class*=\"RelatedVideosEntryPoint\"]"
+        },
+        {
+          "label": "recommended videos in an embedded player",
+          "selector": "a.media-item-thumbnail-container[href*=\"/watch\"]"
+        },
+        {
+          "label": "pause overlay suggestions in an embedded player",
+          "selector": "[class*=\"pause-overlay\"] a[href*=\"/watch\"]"
+        },
+        {
+          "label": "end screen wall in an embedded player",
+          "selector": ".ytp-endscreen-content a, a.ytp-modern-videowall-still, a.ytp-videowall-still"
+        }
+      ]
     }
   ]
 }

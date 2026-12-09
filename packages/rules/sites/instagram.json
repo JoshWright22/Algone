@@ -9,9 +9,12 @@
     "home": [
       {
         "path": "/",
-        "without": [
-          "variant"
-        ]
+        "unless": {
+          "variant": [
+            "following",
+            "favorites"
+          ]
+        }
       }
     ],
     "explore": [

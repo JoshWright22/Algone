@@ -53,8 +53,8 @@ describe("embedded players", () => {
     expect(bad({ hosts: ["www.youtube.com"], paths: ["/embed/*"] })).toEqual([]);
   });
   it("rejects a bad query condition in a route", () => {
-    const bad = validateSite({ ...yt, routes: { ...yt.routes, x: [{ path: "/", without: "variant" }] } } as never);
-    expect(bad).toContainEqual(expect.stringMatching(/without must be a list/));
+    const bad = validateSite({ ...yt, routes: { ...yt.routes, x: [{ path: "/", unless: { variant: "following" } }] } } as never);
+    expect(bad).toContainEqual(expect.stringMatching(/unless must map/));
   });
   it("the player's suggestions are hidden by default, and the player itself is protected", () => {
     const el = yt.elements.find((e) => e.id === "playerSuggestions")!;

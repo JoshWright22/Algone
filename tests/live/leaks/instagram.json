@@ -163,6 +163,35 @@
           "selector": "a[href=\"/direct/inbox/\"]"
         }
       ]
+    },
+    {
+      "path": "/?variant=following",
+      "signedIn": true,
+      "scroll": true,
+      "hidden": [
+        {
+          "label": "Suggested accounts",
+          "selector": "a[href=\"/explore/people/\"]"
+        },
+        {
+          "label": "Explore link",
+          "selector": "a[href=\"/explore/\"]"
+        },
+        {
+          "label": "Reels link",
+          "selector": "a[href=\"/reels/\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "Following feed posts",
+          "selector": "main article"
+        },
+        {
+          "label": "Messages",
+          "selector": "a[href=\"/direct/inbox/\"]"
+        }
+      ]
     }
   ]
 }

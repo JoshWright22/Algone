@@ -19,8 +19,8 @@ import { parseArgs } from "node:util";
 import { By } from "selenium-webdriver";
 import { firefoxDriver } from "../live/browsers.mjs";
 import {
-  groupsFor, inspectInPage, judgePage, muteInPage, planSite, PLAY_BUTTONS, scrollInPage, seekEndInPage, siteOutcome,
-  SIGNED_IN_DEFAULT,
+  FRAME_PLAY_BUTTONS, groupsFor, inspectInPage, judgePage, muteInPage, planSite, PLAY_BUTTONS, scrollInPage, seekEndInPage,
+  siteOutcome, SIGNED_IN_DEFAULT, startFrameHost,
 } from "../live/checks.mjs";
 import { makeSignedInProfile } from "../live/profile.mjs";
 import { loadSites } from "../live/sites.mjs";
@@ -66,6 +66,8 @@ const run = (fn, arg) => driver.executeAsyncScript(
 );
 
 const driver = await firefoxDriver({ profile: profileDir, mobile: args.mobile, plain: args.plain });
+// Embedded players are checked inside an iframe on a neutral local page.
+const frameHost = await startFrameHost();
 const results = {};
 let failed = false;
 try {
@@ -76,14 +78,22 @@ try {
       const where = `${page.host}${page.path}`;
       let r;
       try {
-        await driver.get(`https://${where}`);
+        await driver.get(page.frame ? frameHost.url(`https://${where}`) : `https://${where}`);
         await driver.sleep(wait);
+        if (page.frame) {
+          const frame = (await driver.findElements(By.css("iframe#algone-framed")))[0];
+          if (!frame) throw new Error("the embedded frame did not load");
+          await driver.switchTo().frame(frame);
+        }
         if (page.scroll) await run(scrollInPage);
         if (page.action === "seekEnd") {
           // Muted first, then a real click: autoplay is blocked, and a click is a user gesture.
           await run(muteInPage);
-          const button = (await driver.findElements(By.css(PLAY_BUTTONS)))[0];
-          await button?.click().catch(() => {});
+          for (const button of await driver.findElements(By.css(page.frame ? FRAME_PLAY_BUTTONS : PLAY_BUTTONS))) {
+            if (!(await button.isDisplayed().catch(() => false))) continue;
+            await button.click().catch(() => {});
+            break;
+          }
           await run(muteInPage);
         }
         const after = page.action === "seekEnd" ? await run(seekEndInPage) : undefined;
@@ -108,15 +118,18 @@ try {
         }
       } catch (e) {
         r = { outcome: "inconclusive", reasons: [String(e).split("\n")[0].slice(0, 120)] };
+      } finally {
+        if (page.frame) await driver.switchTo().defaultContent().catch(() => {});
       }
-      list.push({ host: page.host, path: page.path, viewport, ...r });
-      console.log(`${r.outcome.padEnd(13)} ${site.id} ${viewport} ${where} ${r.reasons.join("; ")}`);
+      list.push({ host: page.host, path: page.path, viewport, ...(page.frame ? { framed: true } : {}), ...r });
+      console.log(`${r.outcome.padEnd(13)} ${site.id} ${viewport} ${where}${page.frame ? " (framed)" : ""} ${r.reasons.join("; ")}`);
     }
     results[site.id] = { outcome: siteOutcome(list), method: site.verified.method, pages: list };
   }
 } finally {
   await driver.quit();
   temp?.cleanup();
+  await frameHost.close();
 }
 
 const summary = { date: new Date().toISOString(), browser: "firefox", signedIn, viewport, sites: results };
