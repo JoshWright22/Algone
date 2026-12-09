@@ -120,7 +120,8 @@ powershell -ExecutionPolicy Bypass -File scripts/nightly/unregister.ps1
 `%LOCALAPPDATA%\Algone\nightly-task.cmd`, and registers the task "Algone nightly" for the
 current user. The task runs `firefighter run --minutes 75 --name "Algone nightly" -- node
 tests/nightly/run.mjs` in that checkout, after a `git pull`. Output goes to
-`%LOCALAPPDATA%\Algone\nightly-last.log`.
+`%LOCALAPPDATA%\Algone\nightly-last.log`. A full run with nothing to repair took 32 minutes on the
+maintainer's PC (19 sites, three browser passes), so the lease is 75 minutes.
 
 It runs only while you are logged on: running while logged off would need your Windows password
 stored in the task. Wake-to-run is off; a PC that slept through 3:30 runs it when it wakes.
