@@ -474,7 +474,21 @@ class PoliciesTest(unittest.TestCase):
     def test_starts_from_nothing_and_removes_cleanly(self):
         on = install.policies_apply("", True)
         self.assertTrue(json.loads(on)["policies"]["ExtensionSettings"][install.ADDON_ID]["private_browsing"])
-        self.assertEqual(json.loads(install.policies_apply(on, False)), {"policies": {}})
+        self.assertEqual(json.loads(install.policies_apply(on, False)), {})
+        other = json.dumps({"policies": {"DisableTelemetry": True}})
+        self.assertEqual(install.policies_apply(other, False), other)
+
+    def test_uninstall_without_policies_file_writes_nothing(self):
+        with tempfile.TemporaryDirectory() as d:
+            ff = Path(d) / "firefox.exe"
+            ff.write_text("")
+            lines: list[str] = []
+            install.install_policies(ff, lines.append, False, enable=False)
+            self.assertFalse((Path(d) / "distribution").exists())
+            self.assertEqual(lines, [])
+            install.install_policies(ff, lines.append, False)
+            install.install_policies(ff, lines.append, False, enable=False)
+            self.assertFalse((Path(d) / "distribution" / "policies.json").exists())
 
     def test_writes_next_to_firefox_only_when_changed(self):
         with tempfile.TemporaryDirectory() as d:

@@ -729,6 +729,8 @@ def ensure_fun_profile(cfg: dict, log, dry_run: bool, ini: Path) -> None:
 def policies_apply(text: str, enable: bool) -> str:
     """Developer Edition's policies.json with Algone allowed in private windows (or that entry removed)."""
     data = json.loads(text) if text.strip() else {}
+    if not enable and ADDON_ID not in data.get("policies", {}).get("ExtensionSettings", {}):
+        return text  # nothing of ours there: leave the file (or its absence) alone
     policies = data.setdefault("policies", {})
     settings = policies.setdefault("ExtensionSettings", {})
     if enable:
@@ -737,6 +739,8 @@ def policies_apply(text: str, enable: bool) -> str:
         settings.pop(ADDON_ID, None)
         if not settings:
             policies.pop("ExtensionSettings")
+        if not policies:
+            data.pop("policies")
     return json.dumps(data, indent=2) + "\n"
 
 
@@ -748,11 +752,14 @@ def install_policies(firefox: Path, log, dry_run: bool, enable: bool = True) -> 
     path = firefox.parent / "distribution" / "policies.json"
     old = path.read_text(encoding="utf-8") if path.is_file() else ""
     new = policies_apply(old, enable)
-    if json.loads(new) == (json.loads(old) if old.strip() else {}):
+    if new == old or json.loads(new) == (json.loads(old) if old.strip() else {}):
         return
     if not dry_run:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        write_atomic(path, new)
+        if not enable and json.loads(new) == {}:
+            path.unlink()  # only Algone's entry was in it
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            write_atomic(path, new)
     log(f"{'allowed' if enable else 'removed'} Algone in private windows ({path})")
 
 
