@@ -267,8 +267,8 @@
     ".rss"
   ],
   "verified": {
-    "date": "2026-11-13",
-    "method": "live-logged-out",
-    "notes": "r/popular and subreddit pages checked logged out; home sometimes served a JS challenge. Logged-in home is unverified."
+    "date": "2026-12-08",
+    "method": "live-logged-in",
+    "notes": "Signed in and logged out in Firefox Developer Edition and Chromium, with uBlock Origin: home, r/popular, r/all, news, explore, games, search, a thread (related-posts rail; it only shows logged out), a subreddit, and old.reddit.com's front page, r/popular, r/all, a thread and a subreddit. The search box's Trending dropdown did not appear in either state, so that rule is unchecked."
   }
 }

@@ -129,12 +129,16 @@ export const seekEndInPage = async () => {
   for (let i = 0; i < 30 && !ready(); i++) await new Promise((r) => setTimeout(r, 500));
   if (!ready()) return false;
   v.muted = true;
-  v.currentTime = Math.max(0, v.duration - 3);
+  // The duration can turn non-finite while the player swaps sources, so every seek is checked.
+  const seek = (t) => {
+    if (Number.isFinite(t)) v.currentTime = Math.max(0, t);
+  };
+  seek(v.duration - 3);
   try {
     await v.play();
   } catch {
     // Autoplay can be refused; the end screen still shows once the time reaches the end.
-    v.currentTime = v.duration;
+    seek(v.duration);
   }
   await new Promise((r) => setTimeout(r, 7000));
   // Where the tab is now: autoplay into another video changes it.
@@ -158,6 +162,12 @@ export function judgePage(site, page, ext, plain, { signedIn = false, after } = 
     const k = `el:${id}`;
     if (!base[k].found) {
       if (page.needsLogin && !signedIn) return { outcome: "inconclusive", reasons: ["the feed needs a login"] };
+      // Without a page loaded without Algone, an element whose effect moves the page away
+      // from it (switching X to Following) may be gone because Algone worked.
+      if (!plain && site.elements.find((e) => e.id === id)?.effect) {
+        notes.push(`${id}: not on the page with Algone on (its effect may have removed it)`);
+        continue;
+      }
       broken.push(`${id}: no selector matches`);
       continue;
     }
