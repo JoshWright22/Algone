@@ -146,7 +146,13 @@ function measureCandidates({ candidates, protectedSelectors, mark }) {
       }
     }
     const r = (target ?? list[0])?.getBoundingClientRect();
+    const view = innerWidth * innerHeight;
+    const bigHit = list.some((n) => {
+      const b = n.getBoundingClientRect();
+      return b.width * Math.min(b.height, innerHeight) >= 0.2 * view;
+    });
     return {
+      bigHit,
       selector,
       count: list.length,
       hitsTarget: !!target,
@@ -158,13 +164,40 @@ function measureCandidates({ candidates, protectedSelectors, mark }) {
   });
 }
 
+/** One page's facts for a check: wall, did Algone run, and the state of each selector list. */
+function pageFacts({ walls, expect, protect }) {
+  const state = (list) => {
+    let els = [];
+    for (const s of list) {
+      try {
+        els.push(...document.querySelectorAll(s));
+      } catch {}
+    }
+    if (!els.length) return "missing";
+    return els.some((e) => e.getClientRects().length > 0 && e.getBoundingClientRect().right > 0) ? "visible" : "hidden";
+  };
+  const wall = walls.some((s) => {
+    try {
+      return !!document.querySelector(s);
+    } catch {
+      return false;
+    }
+  });
+  return {
+    wall,
+    ran: document.documentElement.hasAttribute("data-algone-show"),
+    expect: Object.fromEntries(Object.entries(expect).map(([id, list]) => [id, state(list)])),
+    protect: Object.fromEntries(protect.map((s) => [s, state([s])])),
+  };
+}
+
 function clearMarks({ mark }) {
   for (const n of document.querySelectorAll(`[${mark}]`)) n.removeAttribute(mark);
   return true;
 }
 
 const HELPERS = [isHashed, iou, similarity, describeNode];
-const ENTRY = { describeElements, anyMatch, findSimilar, measureCandidates, clearMarks };
+const ENTRY = { describeElements, anyMatch, findSimilar, measureCandidates, pageFacts, clearMarks };
 
 /** Source text that defines the helpers and calls one entry point with `arg`. */
 export function script(name, argExpr) {

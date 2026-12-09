@@ -78,6 +78,13 @@ describe("scorer", () => {
     ]);
     expect(best.selector).toBe('div[data-testid="feed"]');
   });
+  it("keeps keying on the old selector's attribute, not a landmark role", () => {
+    const { best } = scoreCandidates([
+      { ...base, selector: 'ytd-browse[role="main"]' },
+      { ...base, selector: 'ytd-browse[page-subtype="home"]' },
+    ], { oldAttrNames: ["page-subtype"] });
+    expect(best.selector).toBe('ytd-browse[page-subtype="home"]');
+  });
   it("refuses protected, broad, missed and empty matches", () => {
     const { best, scored } = scoreCandidates([
       { ...base, selector: "x-a", protectedHit: "yt-searchbox" },

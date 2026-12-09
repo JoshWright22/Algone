@@ -1,5 +1,5 @@
 // Finds a replacement selector for one rule element on one page, with plain code.
-import { descriptorFromSelectors, fromDescriptor, fromOldSelectors, scoreCandidates } from "./candidates.mjs";
+import { descriptorFromSelectors, fromDescriptor, fromOldSelectors, scoreCandidates, selectorFeatures } from "./candidates.mjs";
 import { MARK } from "./inpage.mjs";
 
 /**
@@ -7,11 +7,14 @@ import { MARK } from "./inpage.mjs";
  * element: the rule element whose selectors stopped matching.
  * lastGood: descriptors of the element from the last passing run, or null.
  * protectedHere: protected selectors on this page.
- * otherPages: [{ url, selectors }] for the site's other protected pages; candidates must not
- *   contain any protected element there either. Opening them navigates the session away.
+ * otherPages: [{ url, selectors, keep }] for the site's other protected pages; candidates must not
+ *   contain any protected element there either. With keep (subscriptions and search pages) they
+ *   must not match the page's main content at all. Opening them navigates the session away.
  */
 export async function findRepair(session, { element, lastGood = null, protectedHere = [], otherPages = [], allowAria = true, limit = 5 }) {
   const ref = lastGood?.[0] ?? descriptorFromSelectors(element.selectors);
+  const oldAttrNames = [...new Set(element.selectors.flatMap((s) => selectorFeatures(s).attrs.map((a) => a.name)))];
+  const opts = { oldRect: lastGood?.[0]?.rect ?? null, oldAttrNames };
   const targets = await session.run("findSimilar", { ref, limit, allowAria, mark: MARK });
   const old = new Set(element.selectors);
   const pool = new Set(fromOldSelectors(element.selectors));
@@ -24,7 +27,7 @@ export async function findRepair(session, { element, lastGood = null, protectedH
   const measured = (await session.run("measureCandidates", { candidates, protectedSelectors: protectedHere, mark: MARK }))
     .map((m) => ({ ...m, targetSimilarity: m.target === null ? 0 : sims.get(m.target) ?? 0 }));
   await session.run("clearMarks", { mark: MARK });
-  let { scored } = scoreCandidates(measured, { oldRect: lastGood?.[0]?.rect ?? null });
+  let { scored } = scoreCandidates(measured, opts);
   // The few best go on to the other protected pages.
   const finalists = scored.filter((s) => s.score >= 0).slice(0, 8);
   for (const page of otherPages) {
@@ -36,6 +39,9 @@ export async function findRepair(session, { element, lastGood = null, protectedH
       const f = finalists.find((x) => x.selector === m.selector);
       if (m.protectedHit) {
         f.protectedHit = `${m.protectedHit} on ${new URL(page.url).pathname}`;
+      } else if (page.keep && m.bigHit) {
+        // Subscriptions and search pages must keep their main content.
+        f.protectedHit = `main content on ${new URL(page.url).pathname}`;
       } else if (m.broad) {
         f.broad = true;
       }
@@ -43,7 +49,7 @@ export async function findRepair(session, { element, lastGood = null, protectedH
   }
   // Only finalists were checked on the other pages, so nothing else may win.
   const rest = scored.filter((s) => !finalists.includes(s)).map(({ score, reason, ...m }) => ({ ...m, protectedHit: m.protectedHit ?? (otherPages.length ? "not checked on other pages" : null) }));
-  ({ scored } = scoreCandidates([...finalists.map(({ score, reason, ...m }) => m), ...rest], { oldRect: lastGood?.[0]?.rect ?? null }));
+  ({ scored } = scoreCandidates([...finalists.map(({ score, reason, ...m }) => m), ...rest], opts));
   const best = scored.find((s) => s.score >= 0) ?? null;
   return { best, reason: best ? "ok" : scored[0]?.reason ?? "no candidate passed", targets, scored };
 }

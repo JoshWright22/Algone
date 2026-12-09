@@ -261,7 +261,7 @@ export function iou(r1, r2) {
  *   { selector, count, hitsTarget, targetSimilarity, broad, protectedHit, rect }
  * Rejected candidates get score -1 and a reason. The best accepted candidate is returned.
  */
-export function scoreCandidates(measured, { oldRect = null, minSimilarity = 0.5 } = {}) {
+export function scoreCandidates(measured, { oldRect = null, minSimilarity = 0.5, oldAttrNames = [] } = {}) {
   const scored = measured.map((m) => {
     const reject = (reason) => ({ ...m, score: -1, reason });
     if (m.error) return reject(`invalid: ${m.error}`);
@@ -278,6 +278,10 @@ export function scoreCandidates(measured, { oldRect = null, minSimilarity = 0.5 
     if (/\[(data-testid|data-e2e|data-a-target|page-subtype|role|aria-label)/.test(m.selector)) score += 5;
     if (/^[a-z]+-[a-z-]+/.test(m.selector)) score += 4;
     if (m.selector.includes("[class*=")) score -= 4;
+    // Keep keying on what the old selector keyed on (page-subtype, data-testid, ...).
+    if (oldAttrNames.some((n) => n !== "class" && m.selector.includes(`[${n}`))) score += 6;
+    // Landmark roles are on every page of a site.
+    if (/\[role="(main|list|listitem|region|presentation|none|group|feed|navigation|complementary)"\]/.test(m.selector) && !/\[(?!role)[a-z-]+[*^$]?=/.test(m.selector)) score -= 6;
     score -= m.selector.length / 40;
     return { ...m, score: Math.round(score * 10) / 10, reason: "ok" };
   });
