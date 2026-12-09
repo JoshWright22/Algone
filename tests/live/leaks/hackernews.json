@@ -1,0 +1,41 @@
+{
+  "signedIn": [
+    "a#me",
+    "a[href^=\"logout\"]"
+  ],
+  "pages": [
+    {
+      "path": "/",
+      "hidden": [
+        {
+          "label": "front page stories",
+          "selector": "tr.athing.submission .titleline a"
+        }
+      ],
+      "keep": [
+        {
+          "label": "Top links",
+          "selector": "span.pagetop a[href=\"newest\"]"
+        }
+      ]
+    },
+    {
+      "path": "/item?id=1",
+      "keep": [
+        {
+          "label": "The story",
+          "selector": "table.fatitem"
+        }
+      ]
+    },
+    {
+      "path": "/newest",
+      "keep": [
+        {
+          "label": "Newest stories",
+          "selector": "tr.athing.submission"
+        }
+      ]
+    }
+  ]
+}

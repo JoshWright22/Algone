@@ -13,6 +13,9 @@
     ],
     "forYou": [
       "/news/for-you*"
+    ],
+    "article": [
+      "/news/20*"
     ]
   },
   "elements": [
@@ -79,6 +82,19 @@
       ]
     },
     {
+      "id": "articleTopStories",
+      "label": "Top Stories beside an article",
+      "group": "Article page",
+      "class": "algorithmic",
+      "selectors": [
+        "[data-component=\"ArticleTopStoriesSidebar\"]",
+        "[data-component=\"TopStories\"]"
+      ],
+      "routes": [
+        "article"
+      ]
+    },
+    {
       "id": "promos",
       "label": "Promotions",
       "group": "Feeds",
@@ -108,6 +124,16 @@
       "path": "/",
       "selector": "nav[aria-label=\"primary\"]",
       "label": "Section navigation"
+    },
+    {
+      "path": "/news/2026-12-09/government-investigating-australia-post-reporting-cyber-attack/107478526",
+      "selector": "[data-component=\"ArticleHeadline\"]",
+      "label": "The article"
+    },
+    {
+      "path": "/news/2026-12-09/government-investigating-australia-post-reporting-cyber-attack/107478526",
+      "selector": "[data-component=\"LatestStories\"]",
+      "label": "Just In, in time order"
     }
   ],
   "probes": [
@@ -125,6 +151,13 @@
         "home"
       ],
       "viewport": "mobile"
+    },
+    {
+      "path": "/news/2026-12-09/government-investigating-australia-post-reporting-cyber-attack/107478526",
+      "live": true,
+      "expect": [
+        "articleTopStories"
+      ]
     }
   ],
   "walls": [],

@@ -36,7 +36,7 @@
     },
     {
       "name": "My Network: People you may know hidden; invitations and connections stay",
-      "url": "https://www.linkedin.com/mynetwork/",
+      "url": "https://www.linkedin.com/mynetwork/grow/",
       "fixture": "network",
       "hidden": [
         "[data-fx=\"pymk\"]"

@@ -1,0 +1,21 @@
+{
+  "pages": [
+    {
+      "path": "/What-is-the-best-programming-language-10",
+      "viewport": "mobile",
+      "scroll": true,
+      "hidden": [
+        {
+          "label": "related questions",
+          "selector": "a[class*=\"related_question\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "Answers",
+          "selector": "[class*=\"dom_annotate_question_answer_item\"]"
+        }
+      ]
+    }
+  ]
+}

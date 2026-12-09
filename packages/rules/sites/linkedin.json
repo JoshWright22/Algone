@@ -19,8 +19,7 @@
       "/news/*"
     ],
     "network": [
-      "/mynetwork",
-      "/mynetwork/"
+      "/mynetwork*"
     ],
     "profile": [
       "/in/*"
@@ -104,16 +103,20 @@
     },
     {
       "id": "profileSuggestions",
-      "label": "People also viewed, People you may know and You might like on profiles",
+      "label": "People also viewed, People you may know, You might like and Explore Premium profiles on profiles",
       "group": "Sidebar",
       "class": "algorithmic",
       "selectors": [
+        "aside[aria-label=\"Aside\"] section:has(a[href*=\"/in/\"])",
         "[componentkey^=\"profileAsideBrowsemap\"]",
         "div[id^=\"profileAsideBrowsemap\"]",
         "[componentkey^=\"profileAsidePymk\"]",
         "div[id^=\"profileAsidePymk\"]",
         "[componentkey^=\"profileAsideProduct\"]",
         "div[id^=\"profileAsideProduct\"]"
+      ],
+      "routes": [
+        "profile"
       ]
     },
     {

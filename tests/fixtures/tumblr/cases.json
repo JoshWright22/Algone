@@ -1,0 +1,19 @@
+{
+  "cases": [
+    {
+      "name": "post page: More like this and Check these out hidden; the post, More from this blog and search stay",
+      "url": "https://www.tumblr.com/example-blog/1",
+      "fixture": "post",
+      "hidden": [
+        "[data-fx=\"more-like\"]",
+        "ul[aria-label=\"Check these out\"]"
+      ],
+      "visible": [
+        "[data-fx=\"post\"]",
+        "[data-fx=\"more-from\"]",
+        "input[aria-label=\"Search\"]",
+        "a[aria-label=\"Home\"]"
+      ]
+    }
+  ]
+}

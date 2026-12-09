@@ -35,16 +35,20 @@
       "group": "Sidebar",
       "class": "algorithmic",
       "selectors": [
+        "div:has(> div > button[aria-label=\"Trending options\"])",
+        "div:has(> a[aria-label^=\"Browse topic\"])",
         "[data-testid=\"trendingSidebar\"]",
         "nav ~ div div:has(> a[href^=\"/search?q=\"])"
       ]
     },
     {
       "id": "suggested",
-      "label": "Suggested follows",
+      "label": "Suggested accounts",
       "group": "Sidebar",
       "class": "algorithmic",
       "selectors": [
+        "div:has(> div > button[aria-label=\"See more suggested profiles\"])",
+        "div:has(> div > a[data-testid^=\"profileCard-\"]):has(button[aria-label=\"Dismiss this suggestion\"])",
         "[data-testid=\"suggestedFollows\"]"
       ]
     },
@@ -70,6 +74,26 @@
       "path": "/",
       "selector": "[data-testid=\"homeScreenFeedTabs\"]",
       "label": "Feed tabs"
+    },
+    {
+      "path": "/profile/bsky.app/post/3l6oveex3ii2l",
+      "selector": "[data-testid=\"postThreadScreen\"]",
+      "label": "The post and its replies"
+    },
+    {
+      "path": "/profile/bsky.app",
+      "selector": "[data-testid=\"profileHeaderDisplayName\"]",
+      "label": "Profile"
+    },
+    {
+      "path": "/profile/bsky.app",
+      "selector": "[data-testid=\"postsFeed\"]",
+      "label": "The account's own posts"
+    },
+    {
+      "path": "/search",
+      "selector": "[data-testid=\"searchScreenInput\"]",
+      "label": "Search"
     }
   ],
   "probes": [
@@ -78,6 +102,20 @@
       "live": true,
       "expect": [
         "discover"
+      ]
+    },
+    {
+      "path": "/profile/bsky.app/post/3l6oveex3ii2l",
+      "live": true,
+      "expect": [
+        "trending"
+      ]
+    },
+    {
+      "path": "/profile/bsky.app",
+      "live": true,
+      "expect": [
+        "suggested"
       ]
     }
   ],

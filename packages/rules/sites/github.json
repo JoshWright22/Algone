@@ -91,6 +91,11 @@
       "path": "/",
       "selector": "a[href=\"/issues\"]",
       "label": "Issues"
+    },
+    {
+      "path": "/torvalds/linux",
+      "selector": "[data-testid=\"directory-content\"]",
+      "label": "Repository files"
     }
   ],
   "probes": [

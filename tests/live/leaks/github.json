@@ -19,7 +19,7 @@
         },
         {
           "label": "Trending link",
-          "selector": "main a[href=\"/trending\"]"
+          "selector": "main a[href$=\"/trending\"]"
         }
       ],
       "keep": [
@@ -52,7 +52,7 @@
         },
         {
           "label": "Trending link",
-          "selector": "main a[href=\"/trending\"]"
+          "selector": "main a[href$=\"/trending\"]"
         }
       ],
       "keep": [
@@ -73,7 +73,7 @@
       "keep": [
         {
           "label": "Code",
-          "selector": "#repo-content-pjax-container, [data-testid=\"repo-content\"]"
+          "selector": "#repo-content-pjax-container, [data-testid=\"directory-content\"], #folders-and-files"
         }
       ]
     },
