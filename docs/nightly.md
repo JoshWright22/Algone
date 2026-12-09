@@ -71,6 +71,24 @@ run was refused (dirty tree, not on main, another run active), or a test failed.
 Browsers are headless and closed by the run; a check that hangs is killed with its own process
 tree only.
 
+## Silent, with an ad blocker, always
+
+Every browser the nightly starts is muted (Firefox: `media.volume_scale` 0, autoplay blocked;
+Chromium: `--mute-audio`, autoplay needs a gesture) and runs uBlock Origin next to Algone:
+
+- Firefox gets uBlock Origin from the XPI at `ubo_firefox_xpi`, copied to
+  `%LOCALAPPDATA%\Algone\cache\ublock` (the source profile is only read) and installed as a
+  temporary add-on.
+- Chromium gets uBlock Origin Lite, unpacked at `ubo_chromium_dir`; Chromium no longer loads
+  Manifest V2, so the full uBlock Origin cannot run there. If the key is missing the nightly
+  downloads the latest release from GitHub into the cache and records the path.
+
+A browser that would start without these is refused. The black-box live checks run only when
+`tests/live/run.mjs` and `tests/firefox/live.mjs` start their browsers through the shared muted
+launcher `tests/live/browsers.mjs`; otherwise the nightly skips them and says so in the log.
+Unit tests that load saved fixture pages use a muted Chromium with every network request
+blocked instead, so nothing can load or play.
+
 ## Settings
 
 All in `%LOCALAPPDATA%\Algone\personal.json`, which is never committed:
@@ -83,10 +101,13 @@ All in `%LOCALAPPDATA%\Algone\personal.json`, which is never committed:
 | `nightly_log` | The CSV log | `%LOCALAPPDATA%\Algone\nightly.csv` |
 | `pace_script` | The weekly usage pace script | none: the agent never runs |
 | `leak_patterns` | Extra strings the commit must not contain | none |
+| `ubo_firefox_xpi` | uBlock Origin XPI for Firefox (only copied from) | none: Firefox is refused |
+| `ubo_chromium_dir` | Unpacked uBlock Origin Lite for Chromium | downloaded to the cache |
 
 Environment overrides: `ALGONE_NIGHTLY_LOG` (tests use it so they never write the real log),
 `ALGONE_PERSONAL`, `FIREFOX_BIN`, `ALGONE_COOKIE_PROFILE`, `ALGONE_NIGHTLY_MODEL`,
-`ALGONE_NIGHTLY_WAIT` (ms to wait after each page load, default 5000).
+`ALGONE_NIGHTLY_WAIT` (ms to wait after each page load, default 5000), `UBLOCK_XPI`,
+`UBLOCK_CHROMIUM`.
 
 ## Scheduling
 
