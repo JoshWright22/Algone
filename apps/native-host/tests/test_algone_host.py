@@ -120,6 +120,20 @@ class ConfigTests(unittest.TestCase):
             with mock.patch.dict(os.environ, env, clear=True):
                 self.assertEqual(algone_host.read_mode()["mode"], "money")
 
+    def test_personal_json_beside_installed_host(self):
+        with tempfile.TemporaryDirectory() as d:
+            host_dir = Path(d) / "host"
+            host_dir.mkdir()
+            script = host_dir / "algone_host.py"
+            script.write_bytes(HOST.read_bytes())
+            mode = Path(d) / "m.json"
+            mode.write_text('{"mode":"money","since":"t"}', encoding="utf-8")
+            (Path(d) / "personal.json").write_text(json.dumps({"mode_file": str(mode)}), encoding="utf-8")
+            env = {k: v for k, v in os.environ.items() if k not in ("ALGONE_MODE_FILE", "ALGONE_CONFIG")}
+            env["LOCALAPPDATA"] = str(Path(d) / "elsewhere")
+            p = subprocess.run([sys.executable, "-I", str(script)], input=frame({"t": "getMode"}), capture_output=True, env=env, timeout=30)
+            self.assertEqual(unframe_all(p.stdout), [{"mode": "money", "since": "t"}])
+
     def test_bad_or_missing_config(self):
         with tempfile.TemporaryDirectory() as d:
             cfg = Path(d) / "personal.json"

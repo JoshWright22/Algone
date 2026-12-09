@@ -10,8 +10,9 @@ Requests:
   {"t": "ping"}    -> {"ok": true, "version": VERSION}
   anything else    -> {"error": "..."}
 
-The mode comes from the PC's mode file. Its path is the env var ALGONE_MODE_FILE, else
-`mode_file` in %LOCALAPPDATA%\\Algone\\personal.json (env ALGONE_CONFIG overrides that path).
+The mode comes from the PC's mode file. Its path is the env var ALGONE_MODE_FILE, else `mode_file`
+in personal.json: env ALGONE_CONFIG, else the personal.json one folder above this script (where
+install.py puts it), else %LOCALAPPDATA%\\Algone\\personal.json.
 A missing or bad file answers {"mode": "fun", "since": "", "error": "..."}.
 
 The host never crashes on bad input and never writes anything but protocol messages to stdout.
@@ -40,6 +41,10 @@ def config_path() -> Path | None:
     override = os.environ.get("ALGONE_CONFIG")
     if override:
         return Path(override)
+    # install.py puts the host in <state>\host\ next to <state>\personal.json.
+    beside = Path(__file__).resolve().parent.parent / "personal.json"
+    if beside.is_file():
+        return beside
     base = os.environ.get("LOCALAPPDATA")
     return Path(base) / "Algone" / "personal.json" if base else None
 

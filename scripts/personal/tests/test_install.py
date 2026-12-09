@@ -262,6 +262,7 @@ class FunProfileTests(unittest.TestCase):
             (src / "extensions").mkdir(parents=True)
             make_xpi(src / "extensions" / "other@addon.xpi")
             make_xpi(src / "extensions" / f"{ID}.xpi")
+            make_xpi(src / "extensions" / "langpack-xx@firefox.mozilla.org.xpi")
             site = src / "storage" / "default" / "https+++example.com" / "ls"
             site.mkdir(parents=True)
             (site / "data.sqlite").write_bytes(b"x")

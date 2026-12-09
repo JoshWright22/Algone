@@ -605,7 +605,8 @@ def seed_fun_profile(profile: Path, source: Path, log) -> None:
         (tmp / "extensions").mkdir()
         n = 0
         for xpi in ext.glob("*.xpi"):
-            if xpi.name != f"{ADDON_ID}.xpi":
+            # Language packs only fit one exact Firefox version, so they would load disabled.
+            if xpi.name != f"{ADDON_ID}.xpi" and not xpi.name.startswith("langpack-"):
                 shutil.copyfile(xpi, tmp / "extensions" / xpi.name)
                 n += 1
         log(f"copied {n} add-ons")
