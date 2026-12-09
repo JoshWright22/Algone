@@ -15,6 +15,9 @@ from [personal-install.md](personal-install.md).
 | `node tests/e2e-modes/persite.mjs` | Josh's per-site test in Fun mode, logged out only (see below) | Windows |
 | `node tests/adversarial/attacks.mjs` | URL, wrapper, front end, redirect, frame, window and in-page attacks on Money and Draw | Windows |
 | `node tests/adversarial/browser-ui.mjs` | URL bar, browser-opened tabs, Picture-in-Picture, disabling Algone | Windows |
+| `node tests/live/stay.mjs [--browser firefox]` | False positives of the Twitch/Kick stay guard: real clicks, keys, Back/Forward, address bar | Windows or CI, logged out |
+| `node tests/live/embeds.mjs` | False positives in YouTube embeds: play, controls, full screen, host page untouched | Logged out, Chromium |
+| `node tests/live/playlist.mjs` | A playlist the user started still moves on with Algone | Logged out, Chromium |
 
 Before the Chromium tests: `node apps/extension/scripts/build.mjs --target chrome,firefox --test --out-dir apps/extension/dist-test`.
 
@@ -87,6 +90,42 @@ The one signed-in run (2026-12-08 21:45, before sign-ins were banned from tests)
 | TikTok | pass | direct link, following link pass; rest not signed in |
 
 The X rules are being repaired with the site rules (`packages/rules/sites/x.json`).
+
+## tests/live/: false positives of the leak fixes
+
+A guard that blocks a legitimate click is as bad as a leak, so the leak fixes of 2026-12-09 (the
+Twitch/Kick stay guard, Algone in YouTube embeds, the autoplay re-switch, Instagram Following) have
+their own live checks, logged out, muted, with uBlock Origin.
+
+`stay.mjs` moves through Twitch and Kick the way a user does and, 7 s later (past the guard's 5 s
+gesture window), fails a step that was undone, shows the "kept you on this page" notice, or ended
+somewhere else. Browse, the home feed and sidebar recommendations are hidden by design, so the moves
+go through search, channel pages, VODs and clips. `embeds.mjs` opens pages that embed a YouTube
+player without Algone and with it and fails anything the plain run could do that the Algone run
+could not. `playlist.mjs` plays a public playlist's item to its end.
+
+### Last results (2026-12-09)
+
+| Check | Chromium | Firefox Developer Edition |
+|---|---|---|
+| Twitch: VOD, channel name, clip, logo, search result, search suggestion, typed search, Enter, Tab+Enter, middle click, Back/Forward, address bar (incl. `/directory/following`, `/videos/<id>`, `/Twitch`) | 28 of 28 ok | 28 of 28 ok |
+| Kick: search result (a card whose link sits under other links), clip, Enter, logo, middle click, Back/Forward, address bar, typed search | 14 ok, 2 inconclusive (no Videos tab logged out) | 14 ok, 2 inconclusive |
+| YouTube embeds (local page with youtube.com and youtube-nocookie.com, Google's player demo): play, pause, play, fast forward, mute, settings, full screen, still playing, host page untouched, no Algone errors | all as without Algone; only "More videos" is hidden | Firefox smoke test: embed runs, suggestions hidden, video and title stay |
+| Pages without an embed (example.com, Wikipedia) | untouched | |
+| YouTube's blog page embeds | inconclusive: the player did not start headless, with or without Algone | |
+| Playlist moves on | inconclusive: playback stalls after the seek headless, with or without Algone | |
+
+Found and fixed (each with an e2e test in `tests/e2e/leaks.spec.ts` that failed first):
+
+| Problem | Fix |
+|---|---|
+| The autoplay switch stayed on behind its hidden button on the real watch page: Algone clicked it about 1 s after load, before YouTube's player listened, and never again | An ignored click is tried again after 2.5 s, at most 4 clicks in 30 s; live, it is off at about 3.6 s |
+| YouTube switching autoplay back on by attribute alone was missed when nothing else on the page changed (the e2e test failed 2 runs of 4) | The clicked switch's attributes are watched; the watch ends whenever the effect is off (a snooze), so a user who turns autoplay on during a snooze is left alone |
+
+Accepted by design, from reading `stay.ts` (not checked live): in the Twitch clip feed, scrolling
+or arrow keys to the next clip would be undone like a raid (the clip feed is a feed; its next and
+previous buttons are hidden for the same reason). An Enter typed in chat counts as a gesture, so a
+raid within 5 s of sending a chat message goes through.
 
 ## tests/adversarial/
 
