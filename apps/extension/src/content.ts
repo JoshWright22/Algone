@@ -1,6 +1,6 @@
 import { applyPcMode, computeView, effectiveRule, isStale, MODES } from "@algone/core";
-import { siteForHost, SITES, type SiteRule } from "@algone/rules";
-import { primeRoutes, start, type PagePayload, type PageHost, type PageSite } from "@algone/engine";
+import { embedSiteFor, siteForHost, SITES, type SiteRule } from "@algone/rules";
+import { moveTo, primeRoutes, start, type PagePayload, type PageHost, type PageSite } from "@algone/engine";
 import { api, now } from "./browser";
 import { send } from "./messages";
 import { startPcGuard } from "./pcGuard";
@@ -23,9 +23,15 @@ function pageSite(rule: SiteRule): PageSite {
   };
 }
 
+const hostname = TEST_HOOKS && location.hostname === "youtube.localhost" ? "www.youtube.com" : location.hostname;
+/**
+ * A site's player embedded in another page (a YouTube player on a news site). Algone runs in
+ * that frame only to hide the player's own suggestions: no panels, no popup answers, no PC guard.
+ */
+const embed = embedSiteFor(hostname, location.pathname);
+
 function main(): void {
-  const hostname = TEST_HOOKS && location.hostname === "youtube.localhost" ? "www.youtube.com" : location.hostname;
-  const bundled = siteForHost(hostname);
+  const bundled = embed ?? siteForHost(hostname);
   if (!bundled) return;
   primeRoutes(bundled.routes);
 
@@ -61,7 +67,8 @@ function main(): void {
       }
     },
     hint() {},
-    extension: {
+    // Panels belong to the top page; an embedded player gets none.
+    extension: embed ? undefined : {
       panelUrl: (kind) =>
         api.runtime.getURL(`panel.html?kind=${kind}&site=${bundled.id}&url=${encodeURIComponent(location.href)}`),
       capture: (items) => void send({ t: "capture", site: bundled.id, items }),
@@ -70,6 +77,7 @@ function main(): void {
   };
 
   const stop = start(host);
+  if (embed) return;
   countPickedMinutes();
 
   api.runtime.onMessage.addListener((msg: { t: string }, _sender, reply) => {
@@ -89,7 +97,7 @@ function main(): void {
       reply({});
     } else if (msg.t === "go") {
       const to = (msg as unknown as { path: string }).path;
-      if (to.startsWith("/") && !to.startsWith("//")) location.assign(to);
+      if (to.startsWith("/") && !to.startsWith("//")) moveTo(to, false);
       reply({});
     }
     return false;
@@ -120,5 +128,6 @@ function countPickedMinutes(): void {
   }, 60_000);
 }
 
-startPcGuard();
+// The PC guard watches top-level pages; the background already blocks refused frames.
+if (!embed) startPcGuard();
 main();

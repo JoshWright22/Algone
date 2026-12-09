@@ -29,7 +29,16 @@ describe.runIf(built)("built extension", () => {
     for (const bad of ["<all_urls>", "*://*/*", "https://*/*", "webRequest", "tabs\"", "management", "history"]) {
       expect(text).not.toContain(bad);
     }
-    for (const h of m.host_permissions) expect(h).toMatch(/^https:\/\/[a-z.]+\/\*$/);
+    for (const h of m.host_permissions) expect(h).toMatch(/^https:\/\/[a-z.-]+\/\*$/);
+  });
+  it.each(["chrome", "firefox"])("%s runs in other pages' frames only for embedded players", (t) => {
+    const m = manifest(t);
+    const framed = m.content_scripts.filter((c: { all_frames: boolean }) => c.all_frames);
+    expect(framed.length).toBeGreaterThan(0);
+    for (const c of framed) for (const x of c.matches) expect(x).toMatch(/^https:\/\/[a-z.-]+\/embed\/\*$/);
+    // The top-level entry leaves embed pages to the framed entry, so the script never runs twice.
+    const yt = m.content_scripts.find((c: { matches: string[]; all_frames: boolean }) => !c.all_frames && c.matches.includes("https://www.youtube.com/*"));
+    expect(yt.exclude_matches).toContain("https://www.youtube.com/embed/*");
   });
   it("Firefox declares no data collection, and its version floors", () => {
     const g = manifest("firefox").browser_specific_settings;

@@ -68,6 +68,17 @@
         "a[data-testid=\"navbar-browse\"]",
         "a[data-testid=\"sidebar-events\"]"
       ]
+    },
+    {
+      "id": "hosts",
+      "label": "Hosts and raids: moves to another channel by themselves (stay where you are)",
+      "group": "Channel page",
+      "class": "algorithmic",
+      "selectors": [
+        "[data-testid=\"host-banner\"]",
+        "[data-testid=\"raid-banner\"]"
+      ],
+      "effect": "stayOnPage"
     }
   ],
   "protected": [

@@ -25,6 +25,9 @@
     "explore": [
       "/feed/explore*",
       "/feed/trending*"
+    ],
+    "embed": [
+      "/embed/*"
     ]
   },
   "elements": [
@@ -80,6 +83,22 @@
         ".videowall-endscreen",
         ".ytp-fullscreen-grid-stills-container",
         "a.ytp-modern-videowall-still"
+      ]
+    },
+    {
+      "id": "playerSuggestions",
+      "label": "More videos inside the player (embedded players and full screen)",
+      "group": "Watch page",
+      "class": "algorithmic",
+      "selectors": [
+        ".ytFullscreenVideoRecommendationsHost",
+        ".ytmFullscreenRelatedVideosEntryPointViewModelHost",
+        ".fullscreen-watch-next-entrypoint-wrapper",
+        ".ytp-pause-overlay",
+        ".ytp-pause-overlay-container",
+        ".ytp-suggestion-set",
+        ".ytp-related-on-error-overlay",
+        "a.ytp-videowall-still"
       ]
     },
     {
@@ -241,6 +260,11 @@
       "path": "/",
       "selector": "a[title=\"Subscriptions\"]",
       "label": "Subscriptions link"
+    },
+    {
+      "path": "/embed/aqz-KE-bpKQ",
+      "selector": "video.html5-main-video",
+      "label": "Embedded player"
     }
   ],
   "probes": [
@@ -276,6 +300,15 @@
   "feedUrls": [
     "/feeds/videos.xml"
   ],
+  "embeds": {
+    "hosts": [
+      "www.youtube.com",
+      "www.youtube-nocookie.com"
+    ],
+    "paths": [
+      "/embed/*"
+    ]
+  },
   "verified": {
     "date": "2026-12-08",
     "method": "live-logged-in",

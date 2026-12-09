@@ -8,7 +8,8 @@ function pathMatches(pattern: string, path: string): boolean {
 function matcherMatches(m: RouteMatcher, path: string, search: URLSearchParams): boolean {
   if (typeof m === "string") return pathMatches(m, path);
   if (!pathMatches(m.path, path)) return false;
-  return Object.entries(m.query).every(([k, v]) => search.get(k) === v);
+  if ((m.without ?? []).some((k) => search.has(k))) return false;
+  return Object.entries(m.query ?? {}).every(([k, v]) => search.get(k) === v);
 }
 
 /** Every route name matching the location. */

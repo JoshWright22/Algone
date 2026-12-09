@@ -127,14 +127,16 @@
     },
     {
       "id": "clipFeed",
-      "label": "Next and previous clip in the clip feed",
+      "label": "Clip feed: next and previous clip, and moving on by itself",
       "group": "Clips",
       "class": "algorithmic",
       "selectors": [
         "button[data-a-target=\"clip-feed-next-button\"]",
         "button[data-a-target=\"clip-feed-previous-button\"]",
         "section[aria-label=\"Clips\"] [class*=\"dimmed--\"]"
-      ]
+      ],
+      "effect": "loopMedia",
+      "effectSelector": "section[aria-label=\"Clips\"] video"
     },
     {
       "id": "channelSuggestions",
@@ -156,6 +158,17 @@
         "[data-a-target=\"video-player\"] [class*=\"recommendation\"]",
         "[data-a-target=\"video-player\"] [data-test-selector*=\"recommend\"]"
       ]
+    },
+    {
+      "id": "raids",
+      "label": "Raids and moves to another channel by themselves (stay where you are)",
+      "group": "Channel page",
+      "class": "algorithmic",
+      "selectors": [
+        "[data-test-selector=\"raid-banner\"]",
+        "[class*=\"raid-banner\"]"
+      ],
+      "effect": "stayOnPage"
     },
     {
       "id": "chat",

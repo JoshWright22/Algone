@@ -32,3 +32,13 @@ export const siteMap = (sites: SiteRule[] = SITES): Record<string, SiteRule> =>
 export function siteForHost(hostname: string, sites: SiteRule[] = SITES): SiteRule | undefined {
   return sites.find((s) => s.hosts.includes(hostname));
 }
+
+/** True when a path matches a manifest-style path pattern ("/embed/*"). */
+function embedPathMatches(pattern: string, pathname: string): boolean {
+  return pattern.endsWith("*") ? pathname.startsWith(pattern.slice(0, -1)) : pathname === pattern;
+}
+
+/** The site whose embedded player this frame is, such as a YouTube player on another page. */
+export function embedSiteFor(hostname: string, pathname: string, sites: SiteRule[] = SITES): SiteRule | undefined {
+  return sites.find((s) => s.embeds?.hosts.includes(hostname) && s.embeds.paths.some((p) => embedPathMatches(p, pathname)));
+}

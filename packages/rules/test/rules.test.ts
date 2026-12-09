@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   checkSelector,
   compileOverlayCss,
+  embedSiteFor,
+  siteForHost,
   compileSiteCss,
   publishRules,
   SITES,
@@ -30,6 +32,34 @@ describe("bundled rules", () => {
       const prot = new Set(s.protected.map((p) => p.selector));
       for (const e of s.elements) for (const sel of e.selectors) expect(prot.has(sel)).toBe(false);
     }
+  });
+});
+
+describe("embedded players", () => {
+  it("YouTube players on other pages are found by host and path", () => {
+    expect(embedSiteFor("www.youtube-nocookie.com", "/embed/abc")?.id).toBe("youtube");
+    expect(embedSiteFor("www.youtube.com", "/embed/abc")?.id).toBe("youtube");
+    expect(embedSiteFor("www.youtube.com", "/watch")).toBeUndefined();
+    expect(embedSiteFor("www.youtube-nocookie.com", "/")).toBeUndefined();
+    // Only the embed path: youtube-nocookie.com is not a site Algone runs on otherwise.
+    expect(siteForHost("www.youtube-nocookie.com")).toBeUndefined();
+  });
+  it("rejects embeds that would run everywhere", () => {
+    const bad = (embeds: object) => validateSite({ ...yt, embeds } as never);
+    expect(bad({ hosts: ["www.youtube.com"], paths: ["/*"] })).toContainEqual(expect.stringMatching(/too broad/));
+    expect(bad({ hosts: ["*.example.com"], paths: ["/embed/*"] })).toContainEqual(expect.stringMatching(/bad host/));
+    expect(bad({ hosts: [], paths: ["/embed/*"] })).toContainEqual(expect.stringMatching(/no hosts/));
+    expect(bad({ hosts: ["www.youtube.com"], paths: ["/a*/b"] })).toContainEqual(expect.stringMatching(/wildcard/));
+    expect(bad({ hosts: ["www.youtube.com"], paths: ["/embed/*"] })).toEqual([]);
+  });
+  it("rejects a bad query condition in a route", () => {
+    const bad = validateSite({ ...yt, routes: { ...yt.routes, x: [{ path: "/", without: "variant" }] } } as never);
+    expect(bad).toContainEqual(expect.stringMatching(/without must be a list/));
+  });
+  it("the player's suggestions are hidden by default, and the player itself is protected", () => {
+    const el = yt.elements.find((e) => e.id === "playerSuggestions")!;
+    expect(el.class).toBe("algorithmic");
+    expect(yt.protected.some((p) => p.path.startsWith("/embed/"))).toBe(true);
   });
 });
 

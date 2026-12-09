@@ -7,7 +7,12 @@
   ],
   "routes": {
     "home": [
-      "/"
+      {
+        "path": "/",
+        "without": [
+          "variant"
+        ]
+      }
     ],
     "explore": [
       "/explore",
@@ -17,7 +22,18 @@
       "/reels*"
     ],
     "subscriptions": [
-      "/"
+      {
+        "path": "/",
+        "query": {
+          "variant": "following"
+        }
+      },
+      {
+        "path": "/",
+        "query": {
+          "variant": "favorites"
+        }
+      }
     ]
   },
   "elements": [
@@ -180,6 +196,16 @@
       "path": "/instagram/",
       "selector": "main a[href*=\"/p/\"]",
       "label": "Posts on a profile"
+    },
+    {
+      "path": "/?variant=following",
+      "selector": "article",
+      "label": "Following feed"
+    },
+    {
+      "path": "/?variant=favorites",
+      "selector": "article",
+      "label": "Favorites feed"
     }
   ],
   "probes": [

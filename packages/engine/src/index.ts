@@ -9,12 +9,14 @@ import { hasPanel, removePanel, showEndedPanel, showFeedPanel, showPanel } from 
 import { watchPlayer } from "./player";
 import { matchRoutes } from "./routes";
 import { onWake, scheduleSnooze } from "./snooze";
+import { guardDocumentMoves, showPendingNotice, undoUnrequestedMove, watchGestures } from "./stay";
 import { applyTuned, clearTuned } from "./tuned";
 import type { PageHost, PagePayload } from "./types";
 
 export * from "./types";
 export { matchRoutes } from "./routes";
-export { shortsTarget } from "./effects";
+export { moveTo, shortsTarget } from "./effects";
+export { isUnrequestedMove, describeTarget } from "./stay";
 
 /** Sets the route attribute synchronously, before anything paints. */
 export function primeRoutes(routes: PagePayload["site"]["routes"]): string[] {
@@ -28,9 +30,20 @@ export function start(host: PageHost): () => void {
   let routes: string[] = [];
   let cancelSnooze = () => {};
   let appliedOverlay = "";
+  let lastHref = location.href;
+  let stayStarted = false;
+
+  /** True while the site's stayOnPage effect is on (its element hidden, no snooze or break). */
+  const staying = () => {
+    const p = payload;
+    return !!p && p.site.effects.some((e) => e.effect === "stayOnPage" && p.view.effects.includes(e.id));
+  };
 
   const onNav = () => {
+    const from = lastHref;
+    lastHref = location.href;
     if (!payload) return;
+    if (staying() && undoUnrequestedMove(from)) return;
     routes = matchRoutes(payload.site.routes, location.pathname, location.search);
     writeRoute(routes);
     host.hint({ type: "route", path: location.pathname });
@@ -87,6 +100,12 @@ export function start(host: PageHost): () => void {
     const wasTuned = payload?.view.tuned;
     payload = next;
     writeView(next.view);
+    if (!stayStarted && next.site.effects.some((e) => e.effect === "stayOnPage")) {
+      stayStarted = true;
+      watchGestures();
+      guardDocumentMoves(staying);
+      if (staying()) showPendingNotice();
+    }
     void applyOverlay(next.overlayCss, next.view.off);
     if (wasTuned && !next.view.tuned) clearTuned();
     routes = matchRoutes(next.site.routes, location.pathname, location.search);

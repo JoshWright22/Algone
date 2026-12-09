@@ -4,7 +4,7 @@ export const RULE_SCHEMA = 1;
 export const MAX_FILE_BYTES = 512 * 1024;
 export const MAX_SELECTOR_LENGTH = 500;
 
-export const EFFECTS = ["stopAutoplay", "shortsToWatch", "selectTab"] as const;
+export const EFFECTS = ["stopAutoplay", "shortsToWatch", "selectTab", "stayOnPage", "loopMedia"] as const;
 export type EffectName = (typeof EFFECTS)[number];
 
 export const VERIFY_METHODS = [
@@ -15,7 +15,11 @@ export const VERIFY_METHODS = [
 ] as const;
 export type VerifyMethod = (typeof VERIFY_METHODS)[number];
 
-export type RouteMatcher = string | { path: string; query: Record<string, string> };
+/**
+ * A path, or a path with query conditions: every `query` key must have that value, and every
+ * `without` key must be absent (so "/" without "variant" is the home feed, not "/?variant=following").
+ */
+export type RouteMatcher = string | { path: string; query?: Record<string, string>; without?: string[] };
 export type Routes = Record<string, RouteMatcher[]>;
 
 export interface RuleElement {
@@ -69,6 +73,15 @@ export interface Probe {
   viewport?: "desktop" | "mobile";
 }
 
+/**
+ * Players the site lets other pages embed. Algone also runs in these frames, on any page,
+ * so the player's own suggestions can be hidden. Paths are manifest match paths ("/embed/*").
+ */
+export interface Embeds {
+  hosts: string[];
+  paths: string[];
+}
+
 export interface SiteRule {
   id: string;
   name: string;
@@ -87,6 +100,7 @@ export interface SiteRule {
   subscriptionsPath?: string;
   searchUrl?: string;
   feedUrls?: string[];
+  embeds?: Embeds;
   verified: { date: string; method: VerifyMethod; notes: string };
 }
 
@@ -157,6 +171,15 @@ function checkRoutes(routes: unknown): string[] {
       if (typeof path === "string" && path.slice(0, -1).includes("*")) {
         errors.push(`wildcard only at end: ${path}`);
       }
+      if (typeof m === "object" && m !== null) {
+        const { query, without } = m as { query?: unknown; without?: unknown };
+        if (query !== undefined && (typeof query !== "object" || query === null || Array.isArray(query))) {
+          errors.push(`route ${name}: query must be an object`);
+        }
+        if (without !== undefined && (!Array.isArray(without) || without.some((k) => typeof k !== "string" || !k))) {
+          errors.push(`route ${name}: without must be a list of query keys`);
+        }
+      }
     }
   }
   return errors;
@@ -194,10 +217,24 @@ function checkElementShape(el: Partial<RuleElement>): string[] {
   return out;
 }
 
+function checkEmbeds(embeds: Embeds): string[] {
+  const out: string[] = [];
+  if (!Array.isArray(embeds.hosts) || embeds.hosts.length === 0) out.push("embeds: no hosts");
+  for (const h of embeds.hosts ?? []) if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(h)) out.push(`embeds: bad host ${h}`);
+  if (!Array.isArray(embeds.paths) || embeds.paths.length === 0) out.push("embeds: no paths");
+  for (const p of embeds.paths ?? []) {
+    const e = checkPath(p);
+    if (e) out.push(`embeds: ${e}`);
+    else if (p === "/*" || p === "/") out.push(`embeds: path too broad ${p}`);
+    else if (p.slice(0, -1).includes("*")) out.push(`embeds: wildcard only at end: ${p}`);
+  }
+  return out;
+}
+
 const SITE_KEYS = new Set([
   "id", "name", "tier", "hosts", "routes", "elements", "slot", "tuned", "capture", "player",
   "protected", "probes", "walls", "auxHosts", "subscriptionsPath", "searchUrl", "feedUrls",
-  "verified",
+  "embeds", "verified",
 ]);
 
 /** Strict check for rules in this repo. Used by build, tests, and CI. */
@@ -258,6 +295,7 @@ export function validateSite(site: SiteRule): string[] {
       if (e) at(e);
     }
   }
+  if (site.embeds) for (const e of checkEmbeds(site.embeds)) at(e);
   if (!VERIFY_METHODS.includes(site.verified?.method)) at("bad verified.method");
   return errors;
 }
