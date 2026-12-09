@@ -149,3 +149,22 @@ describe("modes file", () => {
     }
   });
 });
+
+describe("feed-only pages (live checks 2026-12-08)", () => {
+  it("Fun keeps sites open but closes pages that are only a feed", () => {
+    for (const u of [
+      "https://x.com/explore", "https://x.com/i/grok", "https://www.instagram.com/reels/abc/",
+      "https://www.tiktok.com/foryou", "https://www.tiktok.com/explore", "https://www.facebook.com/watch/",
+    ]) expect(blocked("fun", u)).toBe(true);
+    for (const u of [
+      "https://x.com/home", "https://x.com/someone/status/1", "https://www.instagram.com/direct/inbox/",
+      "https://www.tiktok.com/@someone/video/1", "https://www.twitch.tv/", "https://www.youtube.com/shorts/abc",
+    ]) expect(blocked("fun", u)).toBe(false);
+  });
+  it("Money closes GitHub and LinkedIn feed pages and keeps the work pages", () => {
+    for (const u of ["https://github.com/trending", "https://github.com/dashboard-feed", "https://www.linkedin.com/news/story/x", "https://www.linkedin.com/games/"]) {
+      expect(blocked("money", u)).toBe(true);
+    }
+    for (const u of ["https://github.com/JoshWright22/Algone/pulls", "https://www.linkedin.com/jobs/"]) expect(blocked("money", u)).toBe(false);
+  });
+});
