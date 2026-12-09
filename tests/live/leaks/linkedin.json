@@ -1,0 +1,117 @@
+{
+  "signedIn": [
+    "[aria-label^=\"Messaging\"]",
+    "a[href*=\"/mynetwork\"]"
+  ],
+  "pages": [
+    {
+      "path": "/feed/",
+      "signedIn": true,
+      "scroll": true,
+      "hidden": [
+        {
+          "label": "feed posts",
+          "selector": "[aria-label=\"Primary content\"] [role=\"list\"] > div > [role=\"listitem\"]:not(:has([aria-label=\"Start a post\"]))"
+        },
+        {
+          "label": "LinkedIn News stories",
+          "selector": "aside a[href*=\"/news/story/\"]"
+        },
+        {
+          "label": "puzzle games",
+          "selector": "aside a[href*=\"/games/\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "Search",
+          "selector": "[role=\"search\"] input"
+        },
+        {
+          "label": "Messaging",
+          "selector": "header [aria-label^=\"Messaging\"]"
+        },
+        {
+          "label": "Jobs",
+          "selector": "header a[href*=\"/jobs\"]"
+        },
+        {
+          "label": "Post box",
+          "selector": "[aria-label=\"Start a post\"]"
+        }
+      ]
+    },
+    {
+      "path": "/mynetwork/",
+      "signedIn": true,
+      "scroll": true,
+      "hidden": [
+        {
+          "label": "People you may know",
+          "selector": "a[aria-label^=\"Show all suggestions\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "Invitations",
+          "selector": "a[href*=\"/mynetwork/invitation-manager\"]"
+        },
+        {
+          "label": "Connections",
+          "selector": "a[href*=\"/mynetwork/invite-connect/connections\"]"
+        }
+      ]
+    },
+    {
+      "path": "/in/williamhgates/",
+      "signedIn": true,
+      "scroll": true,
+      "hidden": [
+        {
+          "label": "People also viewed, People you may know, You might like",
+          "selector": "aside[aria-label=\"Aside\"] a[href*=\"/in/\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "Profile sections",
+          "selector": "[aria-label=\"Primary content\"] section"
+        }
+      ]
+    },
+    {
+      "path": "/search/results/all/?keywords=python",
+      "signedIn": true,
+      "keep": [
+        {
+          "label": "Search results",
+          "selector": "[aria-label=\"Primary content\"] [data-testid=\"lazy-column\"]"
+        },
+        {
+          "label": "Search box",
+          "selector": "[role=\"search\"] input"
+        }
+      ]
+    },
+    {
+      "path": "/jobs/",
+      "signedIn": true,
+      "keep": [
+        {
+          "label": "Jobs home",
+          "selector": "[aria-label=\"Primary content\"]"
+        }
+      ]
+    },
+    {
+      "path": "/messaging/",
+      "signedIn": true,
+      "keep": [
+        {
+          "label": "Messages",
+          "selector": "[aria-label=\"Primary content\"]"
+        }
+      ]
+    }
+  ]
+}

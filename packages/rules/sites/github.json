@@ -8,7 +8,8 @@
   "routes": {
     "home": [
       "/",
-      "/dashboard"
+      "/dashboard",
+      "/dashboard-feed"
     ],
     "explore": [
       "/explore*"
@@ -20,11 +21,12 @@
   "elements": [
     {
       "id": "home",
-      "label": "Dashboard feed",
+      "label": "Home feed (For you)",
       "group": "Feeds",
       "class": "algorithmic",
       "selectors": [
-        "#dashboard .news",
+        "#conduit-feed-frame",
+        "turbo-frame.js-for-you-feed-items",
         "#dashboard feed-container"
       ],
       "feed": true,
@@ -67,18 +69,28 @@
   "protected": [
     {
       "path": "/trending",
-      "selector": "button[aria-label^=\"Search or jump to\"]",
+      "selector": "button:is([aria-label^=\"Search or jump to\"], [aria-label^=\"Open quick search\"])",
       "label": "Search"
     },
     {
       "path": "/explore",
-      "selector": "button[aria-label^=\"Search or jump to\"]",
+      "selector": "button:is([aria-label^=\"Search or jump to\"], [aria-label^=\"Open quick search\"])",
       "label": "Search"
     },
     {
       "path": "/torvalds/linux",
       "selector": "#repo-content-pjax-container",
       "label": "Repository page"
+    },
+    {
+      "path": "/",
+      "selector": "a[href=\"/pulls\"]",
+      "label": "Pull requests"
+    },
+    {
+      "path": "/",
+      "selector": "a[href=\"/issues\"]",
+      "label": "Issues"
     }
   ],
   "probes": [
@@ -97,7 +109,7 @@
       ]
     },
     {
-      "path": "/",
+      "path": "/dashboard-feed",
       "live": true,
       "expect": [
         "home"

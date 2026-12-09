@@ -1,0 +1,101 @@
+{
+  "signedIn": [
+    "body.logged-in",
+    "img[data-testid=\"github-avatar\"]"
+  ],
+  "pages": [
+    {
+      "path": "/",
+      "signedIn": true,
+      "scroll": true,
+      "hidden": [
+        {
+          "label": "feed items",
+          "selector": "article[id^=\"feed-item\"]"
+        },
+        {
+          "label": "feed clicks (For you, Trending repositories)",
+          "selector": "a[data-hydro-click*=\"feeds.feed_click\"]"
+        },
+        {
+          "label": "Trending link",
+          "selector": "main a[href=\"/trending\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "Pull requests",
+          "selector": "a[href=\"/pulls\"]"
+        },
+        {
+          "label": "Issues",
+          "selector": "a[href=\"/issues\"]"
+        },
+        {
+          "label": "Your repositories",
+          "selector": "aside[aria-label=\"Dashboard menu\"]"
+        }
+      ]
+    },
+    {
+      "path": "/dashboard-feed",
+      "signedIn": true,
+      "scroll": true,
+      "hidden": [
+        {
+          "label": "feed items",
+          "selector": "article[id^=\"feed-item\"]"
+        },
+        {
+          "label": "feed clicks (For you, Trending repositories)",
+          "selector": "a[data-hydro-click*=\"feeds.feed_click\"]"
+        },
+        {
+          "label": "Trending link",
+          "selector": "main a[href=\"/trending\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "Search",
+          "selector": "header button[aria-label*=\"search\" i]"
+        }
+      ]
+    },
+    {
+      "path": "/torvalds/linux",
+      "hidden": [
+        {
+          "label": "Trending or Explore links in the page",
+          "selector": "main a[href=\"/trending\"], main a[href^=\"/explore\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "Code",
+          "selector": "#repo-content-pjax-container, [data-testid=\"repo-content\"]"
+        }
+      ]
+    },
+    {
+      "path": "/search?q=feed%20blocker&type=repositories",
+      "signedIn": true,
+      "keep": [
+        {
+          "label": "Search results",
+          "selector": "[data-testid=\"results-list\"], main a[href^=\"/\"][data-testid]"
+        }
+      ]
+    },
+    {
+      "path": "/notifications",
+      "signedIn": true,
+      "keep": [
+        {
+          "label": "Notifications",
+          "selector": "main, .notifications-list, [aria-label=\"Notifications\"]"
+        }
+      ]
+    }
+  ]
+}

@@ -17,6 +17,13 @@
     ],
     "news": [
       "/news/*"
+    ],
+    "network": [
+      "/mynetwork",
+      "/mynetwork/"
+    ],
+    "profile": [
+      "/in/*"
     ]
   },
   "elements": [
@@ -26,8 +33,8 @@
       "group": "Feeds",
       "class": "algorithmic",
       "selectors": [
-        "[componentkey='container-update-list_mainFeed-lazy-container']",
-        "[data-testid=\"mainFeed\"]",
+        "[data-testid=\"mainFeed\"] > div:not(:has([aria-label=\"Start a post\"]))",
+        "[componentkey=\"container-update-list_mainFeed-lazy-container\"] > div:not(:has([aria-label=\"Start a post\"]))",
         ".scaffold-finite-scroll__content"
       ],
       "feed": true,
@@ -41,6 +48,8 @@
       "group": "Sidebar",
       "class": "algorithmic",
       "selectors": [
+        "aside div:has(> div > div > a[href*=\"/news/story/\"])",
+        "aside div[componentkey]:has(button[aria-label=\"Info tooltip\"]):has(a[href*=\"/news/\"])",
         "[data-view-name=\"news-module\"]",
         "#feed-news-module",
         ".news-module"
@@ -62,6 +71,8 @@
       "group": "Sidebar",
       "class": "algorithmic",
       "selectors": [
+        "#feedRightNavGamesComponentRef",
+        "[componentkey=\"feedRightNavGamesComponentRef\"]",
         "[data-view-name=\"news-module-puzzles\"]",
         ".news-module__games"
       ]
@@ -72,8 +83,37 @@
       "group": "Sidebar",
       "class": "algorithmic",
       "selectors": [
+        "aside div[componentkey]:has(> a[href*=\"/premium/\"])",
+        "aside a[href*=\"/premium/\"]",
         ".premium-upsell-link",
         "[data-view-name=\"premium-upsell-link\"]"
+      ]
+    },
+    {
+      "id": "peopleYouMayKnow",
+      "label": "People you may know",
+      "group": "My Network",
+      "class": "algorithmic",
+      "selectors": [
+        "[aria-label=\"Primary content\"] section[componentkey]:has(a[aria-label^=\"Show all suggestions\"])",
+        "[data-testid=\"lazy-column\"] section[componentkey]:has(a[href*=\"/mynetwork/grow\"]):not([componentkey=\"pending-invitations-preview\"])"
+      ],
+      "routes": [
+        "network"
+      ]
+    },
+    {
+      "id": "profileSuggestions",
+      "label": "People also viewed, People you may know and You might like on profiles",
+      "group": "Sidebar",
+      "class": "algorithmic",
+      "selectors": [
+        "[componentkey^=\"profileAsideBrowsemap\"]",
+        "div[id^=\"profileAsideBrowsemap\"]",
+        "[componentkey^=\"profileAsidePymk\"]",
+        "div[id^=\"profileAsidePymk\"]",
+        "[componentkey^=\"profileAsideProduct\"]",
+        "div[id^=\"profileAsideProduct\"]"
       ]
     },
     {
@@ -118,18 +158,38 @@
   "protected": [
     {
       "path": "/feed/",
-      "selector": "input[placeholder=\"Search\"]",
+      "selector": "input[data-testid=\"typeahead-input\"]",
       "label": "Search"
     },
     {
       "path": "/feed/",
-      "selector": "a[href*=\"/messaging/\"]",
+      "selector": "button[aria-label^=\"Messaging\"]",
       "label": "Messaging"
     },
     {
       "path": "/feed/",
-      "selector": "button[aria-label*=\"Start a post\"]",
+      "selector": "[aria-label=\"Start a post\"]",
       "label": "Post box"
+    },
+    {
+      "path": "/feed/",
+      "selector": "a[href*=\"/jobs\"]",
+      "label": "Jobs"
+    },
+    {
+      "path": "/mynetwork/",
+      "selector": "#MyNetwork_InvitationsPreview",
+      "label": "Invitations"
+    },
+    {
+      "path": "/mynetwork/",
+      "selector": "a[href*=\"/mynetwork/invite-connect/connections\"]",
+      "label": "Connections"
+    },
+    {
+      "path": "/in/williamhgates/",
+      "selector": "section[aria-label=\"Primary content\"] section[componentkey]",
+      "label": "Profile"
     }
   ],
   "probes": [
@@ -137,7 +197,25 @@
       "path": "/feed/",
       "live": true,
       "expect": [
-        "home"
+        "home",
+        "news",
+        "puzzles"
+      ],
+      "needsLogin": true
+    },
+    {
+      "path": "/mynetwork/",
+      "live": true,
+      "expect": [
+        "peopleYouMayKnow"
+      ],
+      "needsLogin": true
+    },
+    {
+      "path": "/in/williamhgates/",
+      "live": true,
+      "expect": [
+        "profileSuggestions"
       ],
       "needsLogin": true
     }
