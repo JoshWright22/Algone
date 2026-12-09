@@ -118,7 +118,7 @@ powershell -ExecutionPolicy Bypass -File scripts/nightly/unregister.ps1
 
 `register.ps1` clones the `repo` checkout if it is missing, writes a launcher to
 `%LOCALAPPDATA%\Algone\nightly-task.cmd`, and registers the task "Algone nightly" for the
-current user. The task runs `firefighter run --minutes 45 --name "Algone nightly" -- node
+current user. The task runs `firefighter run --minutes 75 --name "Algone nightly" -- node
 tests/nightly/run.mjs` in that checkout, after a `git pull`. Output goes to
 `%LOCALAPPDATA%\Algone\nightly-last.log`.
 

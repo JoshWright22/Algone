@@ -1,6 +1,6 @@
 # Registers the Windows Task Scheduler job "Algone nightly": every day at 3:30 AM it runs
 # tests/nightly/run.mjs through firefighter, from a stable checkout.
-#   powershell -ExecutionPolicy Bypass -File scripts/nightly/register.ps1 [-Time 03:30] [-Minutes 45]
+#   powershell -ExecutionPolicy Bypass -File scripts/nightly/register.ps1 [-Time 03:30] [-Minutes 75]
 #
 # The checkout comes from the "repo" key in %LOCALAPPDATA%\Algone\personal.json, or this
 # repo if that key is missing. If the folder does not exist yet it is cloned from this repo's
@@ -12,7 +12,7 @@
 # the resolved paths goes to %LOCALAPPDATA%\Algone\nightly-task.cmd.
 param(
   [string]$Time = "03:30",
-  [int]$Minutes = 45,
+  [int]$Minutes = 75,
   [string]$TaskName = "Algone nightly"
 )
 $ErrorActionPreference = "Stop"
