@@ -6,7 +6,8 @@ import { join, resolve } from "node:path";
 import { Builder } from "selenium-webdriver";
 import firefox from "selenium-webdriver/firefox.js";
 
-const CACHE = resolve("test-results/.cache/ublock");
+// Not under test-results/: Playwright empties that folder on every run.
+const CACHE = resolve("node_modules/.cache/algone-ublock");
 const RELEASES = "https://api.github.com/repos/gorhill/uBlock/releases/latest";
 // Chromium no longer loads Manifest V2, so Chromium gets uBlock Origin Lite.
 const LITE_RELEASES = "https://api.github.com/repos/uBlockOrigin/uBOL-home/releases/latest";

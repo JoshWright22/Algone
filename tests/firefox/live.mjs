@@ -82,7 +82,9 @@ try {
         if (page.action === "seekEnd" && !after) {
           r = { outcome: "inconclusive", reasons: ["no video played"] };
         } else {
-          const ran = await driver.executeScript(`return document.documentElement.hasAttribute("data-algone-show")`);
+          const ranCheck = () => driver.executeScript(`return document.documentElement.hasAttribute("data-algone-show")`);
+          // A page that reloaded itself (consent, a redirect) gets a few more seconds.
+          const ran = (await ranCheck()) || (await driver.sleep(4000), await ranCheck());
           const groups = groupsFor(site, page, { signedIn });
           const seen = await driver.executeScript(`return (${inspectInPage})(arguments[0])`, groups);
           r = args.plain

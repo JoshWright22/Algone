@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "name": "thread page",
+      "url": "https://www.reddit.com/r/example/comments/abc123/an_example_post/",
+      "fixture": "thread",
+      "hidden": [
+        "aside[aria-label=\"Related Posts Section\"]",
+        "pdp-right-rail",
+        "left-nav-top-section",
+        "games-section-badge-controller"
+      ],
+      "visible": [
+        "shreddit-post",
+        "shreddit-comment-tree",
+        "reddit-search-large",
+        "#communities-section",
+        "aside[aria-label=\"Community information\"]"
+      ]
+    }
+  ]
+}
