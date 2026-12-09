@@ -6,6 +6,7 @@ import { createServer } from "node:http";
 import { join, resolve } from "node:path";
 import { Builder, By } from "selenium-webdriver";
 import firefox from "selenium-webdriver/firefox.js";
+import { addUbo, muted } from "./quiet.mjs";
 
 const ext = resolve("apps/extension/dist-test/firefox");
 const html = readFileSync("tests/fixtures/youtube/watch.html", "utf8");
@@ -15,13 +16,14 @@ const server = createServer((_req, res) => {
 }).listen(0);
 const port = server.address().port;
 
-const options = new firefox.Options().addArguments("-headless");
+const options = muted(new firefox.Options().addArguments("-headless"));
 if (process.env.FIREFOX_BIN) options.setBinary(process.env.FIREFOX_BIN);
 const builder = new Builder().forBrowser("firefox").setFirefoxOptions(options);
 if (process.env.GECKODRIVER) {
   builder.setFirefoxService(new firefox.ServiceBuilder(process.env.GECKODRIVER));
 }
 const driver = await builder.build();
+await addUbo(driver);
 
 let failed = false;
 const check = (name, ok) => {

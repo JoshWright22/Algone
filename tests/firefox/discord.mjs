@@ -20,6 +20,7 @@ import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { Builder, By, Key } from "selenium-webdriver";
 import firefox from "selenium-webdriver/firefox.js";
+import { addUbo, muted } from "./quiet.mjs";
 
 const { values: args } = parseArgs({ options: { profile: { type: "string" }, wait: { type: "string", default: "10000" } } });
 const dist = resolve("apps/extension/dist-test/firefox");
@@ -31,12 +32,13 @@ const rule = JSON.parse(readFileSync("packages/rules/sites/discord.json", "utf8"
 const devEdition = process.env.LOCALAPPDATA && join(process.env.LOCALAPPDATA, "Firefox Developer Edition", "firefox.exe");
 const bin = process.env.FIREFOX_BIN ?? (devEdition && existsSync(devEdition) ? devEdition : undefined);
 
-const options = new firefox.Options().addArguments("-headless").windowSize({ width: 1400, height: 900 });
+const options = muted(new firefox.Options().addArguments("-headless").windowSize({ width: 1400, height: 900 }));
 if (args.profile) options.addArguments("-profile", resolve(args.profile));
 if (bin) options.setBinary(bin);
 const builder = new Builder().forBrowser("firefox").setFirefoxOptions(options);
 if (process.env.GECKODRIVER) builder.setFirefoxService(new firefox.ServiceBuilder(process.env.GECKODRIVER));
 const driver = await builder.build();
+await addUbo(driver);
 
 let failed = false;
 const check = (name, ok, detail = "") => {

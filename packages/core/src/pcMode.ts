@@ -1,4 +1,4 @@
-import { MODES_JSON, type SiteRule } from "@algone/rules";
+import { MODES_JSON, SITES, type SiteRule } from "@algone/rules";
 import { defaultSite } from "./defaults";
 import type { Runtime, Settings } from "./types";
 
@@ -24,6 +24,12 @@ export interface ModeConfig {
   default: "allow" | "block";
   allow: string[];
   block: string[];
+  /**
+   * Words naming self-hosted front-end software (invidious, nitter). A host with a label that is the
+   * word, or the word followed by a digit or "-", is blocked like a `block` host: instances come and
+   * go faster than any list.
+   */
+  blockLabels?: string[];
   /** Per host pattern; the longest matching pattern decides that host's pages. */
   paths: Record<string, PathRules>;
 }
@@ -159,6 +165,17 @@ function longestHost<T>(table: Record<string, T>, host: string): [string, T] | n
   return best;
 }
 
+/** The `blockLabels` word one of the host's labels names, or null. */
+export function labelBlocked(host: string, words: string[] | undefined): string | null {
+  if (!words?.length) return null;
+  const labels = host.toLowerCase().replace(/\.+$/, "").split(".").slice(0, -1);
+  for (const w of words) {
+    const word = w.toLowerCase();
+    if (labels.some((l) => l === word || (l.startsWith(word) && /^[0-9-]/.test(l.slice(word.length))))) return word;
+  }
+  return null;
+}
+
 const longestIn = (list: string[], host: string): string | null =>
   list.filter((p) => !p.includes("/") && hostMatches(host, p)).sort((a, b) => b.length - a.length)[0] ?? null;
 
@@ -175,9 +192,11 @@ export function decideUrl(url: string, state: Pick<PcState, "mode" | "allow" | "
     return { block: false };
   }
   // Decide on the page a wrapper shows; three levels covers view-source of a Wayback snapshot of a proxy.
+  let proxied = false;
   for (let i = 0; i < 3; i++) {
     const inner = unwrapUrl(u);
     if (!inner) break;
+    if (/^https?:$/.test(u.protocol)) proxied = true;
     u = inner;
   }
   if (u.protocol !== "http:" && u.protocol !== "https:") return { block: false };
@@ -187,12 +206,18 @@ export function decideUrl(url: string, state: Pick<PcState, "mode" | "allow" | "
   const cfg = file.modes[state.mode];
   if (!cfg) return { block: false };
   const label = cfg.label;
+  // A proxy (Translate, Wayback) shows a feed site on another host, where Algone's hiding never
+  // runs, so strict modes send it to the site itself. Proxies of ordinary pages stay allowed.
+  if (proxied && cfg.strict && isFeedSiteHost(host)) {
+    return { block: true, reason: `${label} mode opens ${host} only on the site itself`, host };
+  }
 
   if ((state.block ?? []).some((e) => entryMatches(e, host, path, params))) {
     return { block: true, reason: `Blocked for the current task`, host };
   }
   if ((state.allow ?? []).some((e) => entryMatches(e, host, path, params))) return { block: false };
 
+  if (labelBlocked(host, cfg.blockLabels)) return { block: true, reason: `${label} mode blocks this site`, host };
   const rules = longestHost(cfg.paths, host);
   const hostBlocked = longestIn(cfg.block, host);
   const hostAllowed = longestIn(cfg.allow, host);
@@ -214,6 +239,11 @@ export function decideUrl(url: string, state: Pick<PcState, "mode" | "allow" | "
   }
   if (hostAllowed) return { block: false };
   return cfg.default === "block" ? { block: true, reason: `${label} mode blocks this site`, host } : { block: false };
+}
+
+/** True for the hosts of Algone's supported sites (www., m. and mobile. count as the site). */
+function isFeedSiteHost(host: string): boolean {
+  return SITES.some((r) => r.hosts.some((h) => hostMatches(host, h.replace(/^(www|m|mobile)\./, ""))));
 }
 
 const hostMatchesAny = (list: string[], pattern: string) => list.some((p) => hostMatches(pattern, p));
@@ -340,6 +370,7 @@ export function decideFrame(
   const named =
     (state.block ?? []).some((e) => hostMatches(d.host, hostOf(e))) ||
     (cfg?.block ?? []).some((e) => hostMatches(d.host, hostOf(e))) ||
+    !!labelBlocked(d.host, cfg?.blockLabels) ||
     rules.some((r) => r.hosts.some((h) => hostMatches(d.host, site(h))));
   return named ? d : { block: false };
 }
