@@ -1,4 +1,5 @@
 // Checks rules against the real sites in Chromium. Results are pass, broken, or inconclusive.
+// Every browser is muted and runs uBlock Origin (tests/live/browsers.mjs).
 // Each page is opened twice: without Algone (do the feed selectors still match?) and with it
 // (is the feed hidden, does protected UI stay, do the leak checks in leaks/ find a way back
 // to a feed?).
@@ -16,8 +17,10 @@ import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { chromium, devices } from "playwright";
 import {
-  groupsFor, inspectInPage, judgePage, planSite, scrollInPage, seekEndInPage, siteOutcome, SIGNED_IN_DEFAULT,
+  groupsFor, inspectInPage, judgePage, muteInPage, planSite, PLAY_BUTTONS, scrollInPage, seekEndInPage, siteOutcome,
+  SIGNED_IN_DEFAULT,
 } from "./checks.mjs";
+import { chromiumArgs, MUTED_ARGS } from "./browsers.mjs";
 import { makeSignedInProfile } from "./profile.mjs";
 import { KEEP_ATTRS, snapshotInPage } from "./sanitize.mjs";
 import { loadSites } from "./sites.mjs";
@@ -56,7 +59,7 @@ let copied;
 if (args["signed-in"]) copied = await makeSignedInProfile({ from: args.from, sites: sites.map((s) => s.id) });
 
 // Some sites refuse a browser that calls itself HeadlessChrome, so send the plain name.
-const probe = await chromium.launch({ channel: "chromium", headless: true });
+const probe = await chromium.launch({ channel: "chromium", headless: true, args: MUTED_ARGS });
 const userAgent = (await (await probe.newPage()).evaluate(() => navigator.userAgent)).replace("HeadlessChrome", "Chrome");
 await probe.close();
 
@@ -112,11 +115,18 @@ async function runPage(site, page, ctxPlain, ctxExt) {
     if (ext.error || ext.status >= 400 || ext.status === 0) {
       return { outcome: "inconclusive", reasons: [ext.error ?? `HTTP ${ext.status}`] };
     }
-    if (page.action === "seekEnd" && !(await settled(ext.page, () => ext.page.evaluate(seekEndInPage)))) {
+    if (page.action === "seekEnd") {
+      // Muted first, then a real click: autoplay is blocked, and a click is a user gesture.
+      await ext.page.evaluate(muteInPage).catch(() => {});
+      await ext.page.locator(PLAY_BUTTONS).first().click({ timeout: 5000 }).catch(() => {});
+      await ext.page.evaluate(muteInPage).catch(() => {});
+    }
+    const after = page.action === "seekEnd" ? await settled(ext.page, () => ext.page.evaluate(seekEndInPage)) : undefined;
+    if (page.action === "seekEnd" && !after) {
       return { outcome: "inconclusive", reasons: ["no video played"] };
     }
     const extSeen = await settled(ext.page, () => ext.page.evaluate(inspectInPage, groups));
-    const r = judgePage(site, page, extSeen, plainSeen, { signedIn });
+    const r = judgePage(site, page, extSeen, plainSeen, { signedIn, after });
     if (r.outcome === "broken" && !snapshot && !signedIn) {
       snapshot = await ext.page.evaluate(snapshotInPage, { keep: KEEP_ATTRS, loggedIn: signedIn }).catch(() => undefined);
     }
@@ -134,18 +144,18 @@ const launch = async (profile, ext, device, cookies) => {
     ...(device ?? { viewport: { width: 1366, height: 900 } }),
     userAgent: device ? device.userAgent : userAgent,
     locale: "en-US",
-    args: ext ? [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, "--autoplay-policy=no-user-gesture-required"] : [],
+    // Muted, with uBlock Origin in both contexts; Algone only in the second.
+    args: await chromiumArgs(ext ? EXT : undefined),
   });
   if (cookies?.length) await ctx.addCookies(cookies).catch(async () => {
     // One malformed cookie fails the whole call, so fall back to one at a time.
     for (const c of cookies) await ctx.addCookies([c]).catch(() => {});
   });
   ctx.dir = profile ? undefined : dir;
-  if (ext) {
-    // Close the welcome tab, so every check starts from the same state.
-    await new Promise((r) => setTimeout(r, 1500));
-    for (const p of ctx.pages()) if (p.url().startsWith("chrome-extension://")) await p.close().catch(() => {});
-  }
+  // uBlock Origin compiles its filter lists on first start. Then close the tabs the
+  // extensions opened (Algone's welcome page), so every check starts from the same state.
+  await new Promise((r) => setTimeout(r, 5000));
+  for (const p of ctx.pages()) if (p.url().startsWith("chrome-extension://")) await p.close().catch(() => {});
   return ctx;
 };
 

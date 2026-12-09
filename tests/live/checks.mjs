@@ -8,8 +8,9 @@ import { LEAKS, SIGNED_IN } from "./leaks.mjs";
  */
 export function planSite(site, { signedIn = false, viewport = "desktop" } = {}) {
   const pages = new Map();
-  const entry = (host, path, vp) => {
-    const key = `${vp} ${host}${path}`;
+  // A page with an action (playing the video to its end) is its own visit.
+  const entry = (host, path, vp, action) => {
+    const key = `${vp} ${host}${path} ${action ?? ""}`;
     if (!pages.has(key)) {
       pages.set(key, {
         host, path, viewport: vp, expect: [], needsLogin: false, protect: [], detectors: [], keep: [],
@@ -31,7 +32,7 @@ export function planSite(site, { signedIn = false, viewport = "desktop" } = {}) 
   for (const leak of LEAKS[site.id] ?? []) {
     if ((leak.viewport ?? "desktop") !== viewport) continue;
     if (leak.signedIn && !signedIn) continue;
-    const e = entry(leak.host ?? site.hosts[0], leak.path, viewport);
+    const e = entry(leak.host ?? site.hosts[0], leak.path, viewport, leak.action);
     e.detectors.push(...(leak.hidden ?? []));
     e.keep.push(...(leak.keep ?? []));
     e.scroll ||= !!leak.scroll;
@@ -102,15 +103,31 @@ export const scrollInPage = async () => {
   await new Promise((r) => setTimeout(r, 600));
 };
 
+/** Runs in the page. Mutes every video before anything plays. */
+export const muteInPage = () => {
+  for (const v of document.querySelectorAll("video")) v.muted = true;
+  document.querySelector("#movie_player")?.mute?.();
+  return true;
+};
+
+/** What to click (a real click, so muted playback may start) before seekEndInPage. */
+export const PLAY_BUTTONS = ".ytp-play-button";
+
 /**
  * Runs in the page. Plays the last seconds of the main video, muted, so end screens and
- * autoplay can appear. Returns false when there is no video.
+ * autoplay can appear. Returns the page's path afterwards, or false when no video played.
  */
 export const seekEndInPage = async () => {
+  // An ad plays first for most viewers: skip it when allowed, or wait it out.
+  for (let i = 0; i < 90 && document.querySelector(".ad-showing"); i++) {
+    document.querySelector(".ytp-skip-ad-button, .ytp-ad-skip-button-modern")?.click();
+    await new Promise((r) => setTimeout(r, 500));
+  }
   const v = document.querySelector("video");
   if (!v) return false;
-  for (let i = 0; i < 20 && !(v.duration > 0); i++) await new Promise((r) => setTimeout(r, 500));
-  if (!(v.duration > 0)) return false;
+  const ready = () => Number.isFinite(v.duration) && v.duration > 0;
+  for (let i = 0; i < 30 && !ready(); i++) await new Promise((r) => setTimeout(r, 500));
+  if (!ready()) return false;
   v.muted = true;
   v.currentTime = Math.max(0, v.duration - 3);
   try {
@@ -120,7 +137,8 @@ export const seekEndInPage = async () => {
     v.currentTime = v.duration;
   }
   await new Promise((r) => setTimeout(r, 7000));
-  return true;
+  // Where the tab is now: autoplay into another video changes it.
+  return location.pathname + location.search;
 };
 
 /**
@@ -128,7 +146,7 @@ export const seekEndInPage = async () => {
  * `plain` is the same page without Algone (Chromium only); without it, a feed that is
  * missing from the page counts as a broken selector.
  */
-export function judgePage(site, page, ext, plain, { signedIn = false } = {}) {
+export function judgePage(site, page, ext, plain, { signedIn = false, after } = {}) {
   const base = plain ?? ext;
   if (base.wall?.found) return { outcome: "inconclusive", reasons: ["login or bot wall"] };
   if (signedIn && base.signedIn && !base.signedIn.found) {
@@ -163,6 +181,10 @@ export function judgePage(site, page, ext, plain, { signedIn = false } = {}) {
     const n = ext[`leak:${i}`].shown;
     if (n > (d.max ?? 0)) broken.push(`leak: ${d.label} (${n} visible, in ${ext[`leak:${i}`].where})`);
   });
+  if (page.action === "seekEnd" && typeof after === "string") {
+    const id = (p) => new URL(p, "https://x").searchParams.get("v");
+    if (id(after) !== id(page.path)) broken.push("leak: autoplay moved to another video");
+  }
   return { outcome: broken.length ? "broken" : "pass", reasons: [...broken, ...notes] };
 }
 
