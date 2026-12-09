@@ -6,6 +6,7 @@
  */
 import { blockedPageUrl, decideUrl, MODES, type PcState } from "@algone/core";
 import { api } from "./browser";
+import { send } from "./messages";
 import { pcOrFallback } from "./state";
 
 const HOLD_LIMIT_MS = 3_000;
@@ -35,7 +36,20 @@ export function startPcGuard(): void {
     hold(true);
     if (url === location.href && !redirecting && api.runtime?.id) {
       redirecting = true;
-      location.replace(blockedPageUrl(api.runtime.getURL("blocked.html"), url));
+      const replace = () => location.replace(blockedPageUrl(api.runtime.getURL("blocked.html"), url));
+      if (BUILD_TARGET === "firefox") {
+        // The background loads the blocked page, so the site never sees the extension's address.
+        // Only if that fails does the page navigate itself.
+        void send({ t: "pcBlocked", url }).then(
+          (r) => !r?.ok && location.href === url && replace(),
+          () => location.href === url && replace(),
+        );
+        setTimeout(() => {
+          if (location.href === url && api.runtime?.id) replace();
+        }, 3_000);
+      } else {
+        replace();
+      }
     }
     return true;
   };
@@ -73,6 +87,14 @@ export function startPcGuard(): void {
     setTimeout(() => check(), 1_000);
   });
   new MutationObserver(onUrl).observe(document, { childList: true, subtree: true });
+  // A page restored from the back-forward cache gets no new load for the background to check.
+  addEventListener("pageshow", (e) => {
+    if ((e as PageTransitionEvent).persisted) {
+      redirecting = false;
+      last = location.href;
+      check();
+    }
+  });
   addEventListener("popstate", onUrl);
   addEventListener("hashchange", onUrl);
   setInterval(onUrl, 250);

@@ -237,6 +237,36 @@ export function pcStateFrom(raw: unknown, fallback: PcMode): PcState {
   return { mode: fallback, since: "", source: "profile" };
 }
 
+/** Reader view and view-source show another page's content: decide on that page. */
+export function pageShownBy(url: string): string {
+  if (url.startsWith("view-source:")) return url.slice("view-source:".length);
+  if (url.startsWith("about:reader?")) return new URLSearchParams(url.slice("about:reader?".length)).get("url") ?? url;
+  return url;
+}
+
+/**
+ * Frames inside a page: refused only when the mode names their site (its block list, the task's
+ * block list) or the site is one of Algone's supported feed sites. A YouTube or Twitch player inside
+ * Discord is stopped; logins, captchas and other helpers from unlisted hosts keep working.
+ */
+export function decideFrame(
+  url: string,
+  state: Pick<PcState, "mode" | "allow" | "block">,
+  file: ModesFile,
+  rules: Array<Pick<SiteRule, "hosts">>,
+): Decision {
+  const d = decideUrl(url, state, file);
+  if (!d.block) return d;
+  const cfg = file.modes[state.mode];
+  const hostOf = (entry: string) => splitEntry(entry).host;
+  const site = (h: string) => h.replace(/^(www|m|mobile)\./, "");
+  const named =
+    (state.block ?? []).some((e) => hostMatches(d.host, hostOf(e))) ||
+    (cfg?.block ?? []).some((e) => hostMatches(d.host, hostOf(e))) ||
+    rules.some((r) => r.hosts.some((h) => hostMatches(d.host, site(h))));
+  return named ? d : { block: false };
+}
+
 /** The blocked page's address for a refused URL. `base` is the extension's blocked.html URL. */
 export const blockedPageUrl = (base: string, url: string): string => `${base}?url=${encodeURIComponent(url)}`;
 

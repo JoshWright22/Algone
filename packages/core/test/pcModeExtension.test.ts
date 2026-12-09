@@ -1,7 +1,7 @@
 import { SITES } from "@algone/rules";
 import { describe, expect, it } from "vitest";
 import {
-  blockedPageUrl, isStrict, MODES, pcModeLine, pcRulesChanged, pcStateFrom, samePcState, searchPageFor, strictRefusal,
+  blockedPageUrl, decideFrame, isStrict, pageShownBy, MODES, pcModeLine, pcRulesChanged, pcStateFrom, samePcState, searchPageFor, strictRefusal,
   type PcState,
 } from "../src/index";
 
@@ -54,6 +54,29 @@ describe("what the extension does with PC modes", () => {
     expect(blockedPageUrl("moz-extension://id/blocked.html", "https://www.twitch.tv/?a=1&b=2")).toBe(
       "moz-extension://id/blocked.html?url=https%3A%2F%2Fwww.twitch.tv%2F%3Fa%3D1%26b%3D2",
     );
+  });
+
+  it("decides reader view and view-source on the page they show", () => {
+    expect(pageShownBy("view-source:https://www.twitch.tv/")).toBe("https://www.twitch.tv/");
+    expect(pageShownBy("about:reader?url=https%3A%2F%2Fwww.twitch.tv%2Fx")).toBe("https://www.twitch.tv/x");
+    expect(pageShownBy("https://example.com/")).toBe("https://example.com/");
+    expect(pageShownBy("about:blank")).toBe("about:blank");
+  });
+
+  it("stops feed-site players inside allowed pages, and leaves helpers alone", () => {
+    const draw = { mode: "draw" as const };
+    // Discord is allowed in Draw; a YouTube or Twitch player inside it is not.
+    expect(decideFrame("https://www.youtube.com/embed/abc", draw, MODES, SITES).block).toBe(true);
+    expect(decideFrame("https://player.twitch.tv/?channel=x", draw, MODES, SITES).block).toBe(true);
+    expect(decideFrame("https://player.twitch.tv/?channel=x", money, MODES, SITES).block).toBe(true);
+    // Money allows YouTube embeds (search and watch are allowed there).
+    expect(decideFrame("https://www.youtube.com/embed/abc", money, MODES, SITES).block).toBe(false);
+    // Unlisted helpers (captchas, sign-in, payment) are not refused as frames in Draw.
+    expect(decideFrame("https://newassets.hcaptcha.com/captcha/v1/x", draw, MODES, SITES).block).toBe(false);
+    expect(decideFrame("https://www.google.com/recaptcha/api2/anchor", draw, MODES, SITES).block).toBe(false);
+    // The task's own block list applies to frames too.
+    expect(decideFrame("https://example.org/x", { mode: "fun", block: ["example.org"] }, MODES, SITES).block).toBe(true);
+    expect(decideFrame("https://example.org/x", { mode: "fun" }, MODES, SITES).block).toBe(false);
   });
 
   it("offers a site's search when the mode lets search load", () => {

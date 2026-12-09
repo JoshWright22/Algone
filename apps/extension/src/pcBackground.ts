@@ -3,16 +3,23 @@
  * storage.local as `pc` and sends any tab the mode refuses to the blocked page.
  * Nothing here runs in store builds (`PERSONAL` is false there).
  */
-import { blockedPageUrl, decideUrl, MODES, pcRulesChanged, pcStateFrom, samePcState, type Decision, type PcState } from "@algone/core";
+import {
+  blockedPageUrl, decideFrame, decideUrl, MODES, pageShownBy, pcRulesChanged, pcStateFrom, samePcState,
+  type Decision, type PcState,
+} from "@algone/core";
+import { SITES } from "@algone/rules";
 import { api } from "./browser";
 import { pcOrFallback } from "./state";
 
 const REFRESH_MS = 30_000;
 const STALE_MS = 60_000;
 const HOST_TIMEOUT_MS = 5_000;
+/** A host that answered before but now fails (slow start, file mid-write) keeps its last answer this long. */
+const HOST_GRACE_MS = 5 * 60_000;
 /** How long a navigation waits for a stale mode to refresh before deciding with the stored one. */
 const DECIDE_WAIT_MS = 1_500;
 const ALARM = "pcMode";
+const FIREFOX = BUILD_TARGET === "firefox";
 
 let current: PcState | null = null;
 let checkedAt = 0;
@@ -32,18 +39,36 @@ export async function currentPc(): Promise<PcState> {
   return current;
 }
 
-async function askHost(): Promise<unknown> {
+type HostAnswer = { kind: "reply"; raw: unknown } | { kind: "missing" } | { kind: "failed" };
+
+async function askHost(): Promise<HostAnswer> {
   const runtime = api.runtime as typeof api.runtime & { sendNativeMessage?: (h: string, m: object) => Promise<unknown> };
-  if (typeof runtime.sendNativeMessage !== "function") return undefined;
+  if (typeof runtime.sendNativeMessage !== "function") return { kind: "missing" };
   try {
-    return await Promise.race([
+    const raw = await Promise.race([
       runtime.sendNativeMessage(NATIVE_HOST, { t: "getMode" }),
-      sleep(HOST_TIMEOUT_MS).then(() => undefined),
+      sleep(HOST_TIMEOUT_MS).then(() => TIMED_OUT),
     ]);
-  } catch {
-    // No host installed, or it failed: the profile's own mode applies.
-    return undefined;
+    if (raw === TIMED_OUT) return { kind: "failed" };
+    const r = raw as { error?: unknown } | null;
+    // The host answers with an error when the mode file is missing or caught mid-write.
+    return r && typeof r === "object" && r.error ? { kind: "failed" } : { kind: "reply", raw };
+  } catch (e) {
+    // Firefox: "No such native application"; Chromium: "...host not found".
+    return /no such native|not found/i.test(String(e)) ? { kind: "missing" } : { kind: "failed" };
   }
+}
+const TIMED_OUT = Symbol("timeout");
+
+/** When the host last answered. Session storage: content scripts neither see nor re-render on it. */
+async function hostOkAt(set?: number): Promise<number> {
+  const session = (api.storage as typeof api.storage & { session?: chrome.storage.StorageArea }).session;
+  if (!session) return set ?? 0;
+  if (set !== undefined) {
+    await session.set({ pcHostOkAt: set });
+    return set;
+  }
+  return ((await session.get("pcHostOkAt")) as { pcHostOkAt?: number }).pcHostOkAt ?? 0;
 }
 
 async function pinnedByTest(): Promise<boolean> {
@@ -61,7 +86,17 @@ export function refreshPc(): Promise<PcState> {
         checkedAt = Date.now();
         return before;
       }
-      const next = pcStateFrom(await askHost(), PROFILE_MODE);
+      const answer = await askHost();
+      let next: PcState;
+      if (answer.kind === "reply") {
+        next = pcStateFrom(answer.raw, PROFILE_MODE);
+        if (next.source === "host") await hostOkAt(Date.now());
+      } else if (answer.kind === "failed" && before.source === "host" && Date.now() - (await hostOkAt()) < HOST_GRACE_MS) {
+        // A hiccup: keep the PC's last answer rather than dropping to the profile's mode.
+        next = before;
+      } else {
+        next = pcStateFrom(undefined, PROFILE_MODE);
+      }
       checkedAt = Date.now();
       current = next;
       if (raw === undefined || !samePcState(before, next)) {
@@ -97,46 +132,42 @@ async function freshPc(): Promise<PcState> {
   return currentPc();
 }
 
-/** Reader view and view-source show another page's content: decide on that page. */
-function pageShown(url: string): string {
-  if (url.startsWith("view-source:")) return url.slice("view-source:".length);
-  if (url.startsWith("about:reader?")) return new URLSearchParams(url.slice("about:reader?".length)).get("url") ?? url;
-  return url;
-}
-
 export async function decide(url: string): Promise<Decision> {
-  return decideUrl(pageShown(url), await freshPc(), MODES);
+  return decideUrl(pageShownBy(url), await freshPc(), MODES);
 }
 
 const blockedBase = () => api.runtime.getURL("blocked.html");
 const isBlockedPage = (url: string | undefined) => !!url && url.startsWith(blockedBase());
 
-/** Recent redirects, so the several events one navigation fires send the tab only once. */
-const recent = new Map<number, { url: string; at: number }>();
+/** Recent redirects, so the several events one navigation fires send the tab only once. Cleared on commit. */
+const recent = new Map<number, string>();
 
 /**
- * Sends a tab to the blocked page. Replaces the history entry where the page lets us, so Back
- * returns to the last allowed page instead of bouncing off the blocked one.
+ * Sends a tab to the blocked page in place of the refused one, so Back returns to the last
+ * allowed page instead of bouncing off the refused address.
+ * Firefox loads it from here (`loadReplace`), so the page never sees the extension's address.
+ * Chromium (test builds only) has no `loadReplace`, so a script in the page replaces the entry.
+ * `how: "update"` is for a navigation that has not committed yet (the old page is still showing).
  */
 export async function sendToBlocked(tabId: number, url: string, how: "replace" | "update" = "replace"): Promise<void> {
-  const last = recent.get(tabId);
-  if (last && last.url === url && Date.now() - last.at < 3_000) return;
-  recent.set(tabId, { url, at: Date.now() });
-  const target = blockedPageUrl(blockedBase(), pageShown(url));
-  const update = async () => {
+  if (recent.get(tabId) === url) return;
+  recent.set(tabId, url);
+  const target = blockedPageUrl(blockedBase(), pageShownBy(url));
+  const update = async (replace: boolean) => {
     try {
       const tab = await api.tabs.get(tabId);
-      // Already there (the page's own guard was faster): another entry would break Back.
+      // Already there (another event was faster): another entry would break Back.
       if (isBlockedPage(tab.url) || isBlockedPage(tab.pendingUrl)) return;
-      await api.tabs.update(tabId, { url: target });
+      await api.tabs.update(tabId, replace && FIREFOX ? ({ url: target, loadReplace: true } as chrome.tabs.UpdateProperties) : { url: target });
     } catch {
       // The tab closed.
     }
   };
-  if (how === "update") return update();
+  if (FIREFOX || how === "update") return update(how === "replace");
   try {
     const [res] = await api.scripting.executeScript({
       target: { tabId },
+      injectImmediately: true,
       func: (to: string, from: string) => {
         if (location.href !== from) return false;
         document.documentElement.style.setProperty("visibility", "hidden", "important");
@@ -144,7 +175,7 @@ export async function sendToBlocked(tabId: number, url: string, how: "replace" |
         return true;
       },
       args: [target, url],
-    });
+    } as chrome.scripting.ScriptInjection<[string, string], boolean>);
     if (res?.result === false) {
       // The page moved on; decide again from where it is now.
       const tab = await api.tabs.get(tabId);
@@ -155,7 +186,7 @@ export async function sendToBlocked(tabId: number, url: string, how: "replace" |
     }
   } catch {
     // Pages scripts cannot reach (discarded tabs, browser pages): load the blocked page instead.
-    await update();
+    await update(false);
   }
 }
 
@@ -170,13 +201,25 @@ export async function recheckTabs(pc: PcState): Promise<void> {
   for (const tab of tabs) {
     const url = tab.url ?? tab.pendingUrl;
     if (tab.id === undefined || !url || isBlockedPage(url)) continue;
-    if (decideUrl(pageShown(url), pc, MODES).block) await sendToBlocked(tab.id, url);
+    if (decideUrl(pageShownBy(url), pc, MODES).block) {
+      recent.delete(tab.id);
+      await sendToBlocked(tab.id, url);
+    }
   }
 }
 
 async function checkTab(tabId: number, url: string, how: "replace" | "update" = "replace"): Promise<void> {
   if (tabId < 0 || isBlockedPage(url)) return;
   if ((await decide(url)).block) await sendToBlocked(tabId, url, how);
+}
+
+/** A content script saw its page move to a refused route. Decided again here; the page is not trusted. */
+export async function onGuardBlocked(tabId: number | undefined, url: unknown): Promise<boolean> {
+  if (tabId === undefined || typeof url !== "string" || url.length > 8192 || !/^https?:/.test(url)) return false;
+  if (!(await decide(url)).block) return false;
+  // Not cleared from `recent`: the background usually saw the same move already.
+  await sendToBlocked(tabId, url);
+  return true;
 }
 
 /** Registers everything at load, so an event page or service worker woken by an event sees it. */
@@ -186,21 +229,24 @@ export function startPcMode(): void {
   const wr = (globalThis as { browser?: { webRequest?: typeof chrome.webRequest } }).browser?.webRequest ?? api.webRequest;
 
   if (wr?.onBeforeRequest) {
-    // Firefox: refuse the load before any byte arrives.
+    // Firefox: refuse the load before any byte arrives. Frames: only feed-site players and
+    // sites the mode names (a YouTube player inside Discord in Draw mode), never sign-in helpers.
     wr.onBeforeRequest.addListener(
-      ((details: { tabId: number; url: string }) => {
+      ((details: { tabId: number; url: string; type: string }) => {
         if (details.tabId < 0) return {};
+        if (details.type === "sub_frame") {
+          return freshPc().then((pc) => (decideFrame(details.url, pc, MODES, SITES).block ? { cancel: true } : {}));
+        }
         return decide(details.url).then((d) =>
           d.block ? { redirectUrl: blockedPageUrl(blockedBase(), details.url) } : {},
         );
       }) as unknown as Parameters<typeof chrome.webRequest.onBeforeRequest.addListener>[0],
-      { urls: ["<all_urls>"], types: ["main_frame"] },
+      { urls: ["<all_urls>"], types: ["main_frame", "sub_frame"] },
       ["blocking"],
     );
   } else if (nav?.onBeforeNavigate) {
     // Chromium (test builds): no blocking webRequest in MV3, so redirect as the navigation starts.
     nav.onBeforeNavigate.addListener((d) => {
-      // The old page is still showing, so load the blocked page in place of the new one.
       if (d.frameId === 0) void checkTab(d.tabId, d.url, "update");
     });
   }
@@ -211,8 +257,14 @@ export function startPcMode(): void {
     };
     nav.onHistoryStateUpdated.addListener(onNav);
     nav.onReferenceFragmentUpdated.addListener(onNav);
-    nav.onCommitted.addListener(onNav);
+    nav.onCommitted.addListener((d) => {
+      if (d.frameId !== 0) return;
+      // A new page in the tab: the next refusal of the same address must go through again.
+      recent.delete(d.tabId);
+      void checkTab(d.tabId, d.url);
+    });
   }
+  api.tabs.onRemoved?.addListener((tabId) => recent.delete(tabId));
 
   api.runtime.onStartup?.addListener(() => void refreshPc());
   api.alarms.onAlarm.addListener((a) => {

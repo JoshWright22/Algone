@@ -93,6 +93,7 @@ writeFileSync(manifestPath, JSON.stringify({
 // ---- Local pages, by host name. Firefox sends http requests to this server as a proxy.
 const THREAD = "/r/programming/comments/abc123/a_question/";
 const fixture = (name) => readFileSync(join("tests/fixtures", `${name}.html`), "utf8");
+let frameHits = 0;
 const server = createServer((req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
   const send = (status, body) => {
@@ -101,8 +102,13 @@ const server = createServer((req, res) => {
   };
   if (url.hostname === "www.twitch.tv") return send(200, fixture("twitch/home"));
   if (url.hostname === "youtube.localhost") return send(200, fixture("youtube/watch"));
+  if (url.hostname === "player.twitch.tv") {
+    frameHits++;
+    return send(200, "<!doctype html><p>player</p>");
+  }
   if (url.hostname === "www.reddit.com" && url.pathname.includes("/comments/")) {
-    return send(200, `<!doctype html><title>Thread</title><h1 id="thread">A thread</h1>`);
+    const frame = url.searchParams.has("frame") ? `<iframe src="http://player.twitch.tv/?channel=x"></iframe>` : "";
+    return send(200, `<!doctype html><title>Thread</title><h1 id="thread">A thread</h1>${frame}`);
   }
   if (url.hostname === "www.reddit.com") return send(200, fixture("reddit/popular"));
   return send(404, "");
@@ -191,6 +197,16 @@ try {
   const t1 = Date.now();
   while (Date.now() - t1 < 5_000 && !(await blocked())) await driver.sleep(100);
   check("Money mode: an in-page move to /r/popular/ is blocked", await blocked());
+  // The blocked page took the refused entry's place, so Back returns to the thread.
+  await driver.navigate().back();
+  await driver.sleep(1000);
+  check("Back from the blocked page returns to the thread", (await driver.getCurrentUrl()) === `http://www.reddit.com${THREAD}`, await driver.getCurrentUrl());
+
+  // A Twitch player inside an allowed page never loads in Money mode.
+  frameHits = 0;
+  await driver.get(`http://www.reddit.com${THREAD}?frame=1`);
+  await driver.sleep(1500);
+  check("Money mode: a Twitch player frame inside an allowed page is stopped", !(await blocked()) && frameHits === 0, `${frameHits} loads`);
 
   // Back to Fun: Twitch loads again.
   setMode("fun");
@@ -203,6 +219,11 @@ try {
     if (!ok) await driver.sleep(2_000);
   }
   check("switching back to fun lets Twitch load", ok, `${((Date.now() - t2) / 1000).toFixed(1)} s`);
+  // Control for the frame check: in Fun the same player frame does load.
+  frameHits = 0;
+  await driver.get(`http://www.reddit.com${THREAD}?frame=1`);
+  await driver.sleep(1500);
+  check("Fun mode: the same Twitch player frame loads", frameHits > 0, `${frameHits} loads`);
 
   if (process.env.ALGONE_SKIP_REAL !== "1") {
     // The real sites, over https, logged out. Blocked pages never reach the network.

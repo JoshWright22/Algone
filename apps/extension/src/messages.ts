@@ -34,6 +34,8 @@ export type Command =
   | { t: "syncNow" }
   | { t: "syncDisconnect" }
   | { t: "syncReview" }
+  /** Personal builds: a content script saw its page move to a route the PC mode refuses. */
+  | { t: "pcBlocked"; url: string }
   /** Test builds of the personal build only. */
   | { t: "testSetPc"; pc: PcState | null };
 

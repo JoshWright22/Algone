@@ -9,7 +9,7 @@ import {
 import { SITES, siteMap } from "@algone/rules";
 import { api, now } from "./browser";
 import type { Command, CommandResult, Stored } from "./messages";
-import { currentPc, onPcInstalled, setPcForTest, startPcMode } from "./pcBackground";
+import { currentPc, onGuardBlocked, onPcInstalled, setPcForTest, startPcMode } from "./pcBackground";
 import { loadState } from "./state";
 
 /** In a strict PC mode, the refusal for anything that would show more. Null otherwise. */
@@ -369,6 +369,9 @@ async function handle(cmd: Command, sender: chrome.runtime.MessageSender): Promi
     case "closeTab":
       if (sender.tab?.id !== undefined) await api.tabs.remove(sender.tab.id);
       return { ok: true };
+    case "pcBlocked":
+      if (!PERSONAL) return { ok: false };
+      return { ok: await onGuardBlocked(sender.tab?.id, cmd.url) };
     case "testSetPc":
       // Test builds only: lets browser tests set the PC mode without a native host.
       if (!TEST_HOOKS || !PERSONAL) return { ok: false, error: "Not available" };
