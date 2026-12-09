@@ -97,8 +97,15 @@ async function freshPc(): Promise<PcState> {
   return currentPc();
 }
 
+/** Reader view and view-source show another page's content: decide on that page. */
+function pageShown(url: string): string {
+  if (url.startsWith("view-source:")) return url.slice("view-source:".length);
+  if (url.startsWith("about:reader?")) return new URLSearchParams(url.slice("about:reader?".length)).get("url") ?? url;
+  return url;
+}
+
 export async function decide(url: string): Promise<Decision> {
-  return decideUrl(url, await freshPc(), MODES);
+  return decideUrl(pageShown(url), await freshPc(), MODES);
 }
 
 const blockedBase = () => api.runtime.getURL("blocked.html");
@@ -115,7 +122,7 @@ export async function sendToBlocked(tabId: number, url: string, how: "replace" |
   const last = recent.get(tabId);
   if (last && last.url === url && Date.now() - last.at < 3_000) return;
   recent.set(tabId, { url, at: Date.now() });
-  const target = blockedPageUrl(blockedBase(), url);
+  const target = blockedPageUrl(blockedBase(), pageShown(url));
   const update = async () => {
     try {
       const tab = await api.tabs.get(tabId);
@@ -163,7 +170,7 @@ export async function recheckTabs(pc: PcState): Promise<void> {
   for (const tab of tabs) {
     const url = tab.url ?? tab.pendingUrl;
     if (tab.id === undefined || !url || isBlockedPage(url)) continue;
-    if (decideUrl(url, pc, MODES).block) await sendToBlocked(tab.id, url);
+    if (decideUrl(pageShown(url), pc, MODES).block) await sendToBlocked(tab.id, url);
   }
 }
 
