@@ -20,6 +20,7 @@
       "/directory",
       "/directory/all*",
       "/directory/category*",
+      "/directory/tags*",
       "/directory/gaming*",
       "/directory/irl*",
       "/directory/music*",
@@ -36,7 +37,10 @@
       "selectors": [
         "[data-a-target=\"front-page-carousel\"]",
         "[data-a-target=\"root-scroller\"] .front-page-carousel ~ *",
-        ".home-carousel-info"
+        ".home-carousel-info",
+        "[data-a-target=\"front-page-main-content\"]",
+        "main#page-main-content-wrapper > div[role=\"list\"]",
+        "main[aria-label=\"Main Content\"] div[role=\"list\"]:has(h2)"
       ],
       "feed": true,
       "routes": [
@@ -45,12 +49,56 @@
     },
     {
       "id": "recommended",
-      "label": "Recommended channels",
+      "label": "Recommended live channels in the side nav",
       "group": "Sidebar",
       "class": "algorithmic",
       "selectors": [
         ".side-nav-section:has([data-test-selector=\"recommended-channel\"])",
-        "[data-test-selector=\"recommended-channel\"]"
+        "[data-test-selector=\"recommended-channel\"]",
+        ".side-nav-section:has(a[data-a-id^=\"recommended-channel\"])",
+        "a[data-a-id^=\"recommended-channel\"]"
+      ]
+    },
+    {
+      "id": "alsoWatch",
+      "label": "\"Viewers also watch\" in the side nav",
+      "group": "Sidebar",
+      "class": "algorithmic",
+      "selectors": [
+        ".side-nav-section:has([data-test-selector=\"similarity-channel\"])",
+        "[data-test-selector=\"similarity-channel\"]",
+        ".side-nav-section:has(a[data-a-id^=\"similarity-channel\"])",
+        "a[data-a-id^=\"similarity-channel\"]"
+      ]
+    },
+    {
+      "id": "recommendedCategories",
+      "label": "Recommended categories in the side nav",
+      "group": "Sidebar",
+      "class": "algorithmic",
+      "selectors": [
+        ".side-nav-section:has(a[href^=\"/directory/category/\"])",
+        "nav#side-nav [role=\"group\"]:has(a[href^=\"/directory/category/\"])"
+      ]
+    },
+    {
+      "id": "followingRecommended",
+      "label": "Recommended channels on the Following page",
+      "group": "Following page",
+      "class": "algorithmic",
+      "selectors": [
+        "#following-page-main-content .find-me:has([data-test-selector=\"shelf-card-selector\"])",
+        "#following-page-main-content [aria-labelledby]:has(> div [data-test-selector=\"shelf-card-selector\"])"
+      ]
+    },
+    {
+      "id": "searchAlsoWatch",
+      "label": "\"People searching also watch\" in search results",
+      "group": "Search",
+      "class": "algorithmic",
+      "selectors": [
+        ".search-result-related-live-channels__row-container",
+        "[class*=\"related-live-channels\"]"
       ]
     },
     {
@@ -59,7 +107,8 @@
       "group": "Feeds",
       "class": "algorithmic",
       "selectors": [
-        "[data-a-target=\"root-scroller\"]"
+        "[data-a-target=\"root-scroller\"]",
+        "main#page-main-content-wrapper"
       ],
       "routes": [
         "browse"
@@ -71,7 +120,41 @@
       "group": "Navigation",
       "class": "algorithmic",
       "selectors": [
-        "[data-a-target=\"browse-link\"]"
+        "[data-a-target=\"browse-link\"]",
+        "a[href=\"/directory\"]",
+        "a[href=\"https://www.twitch.tv/directory\"]"
+      ]
+    },
+    {
+      "id": "clipFeed",
+      "label": "Next and previous clip in the clip feed",
+      "group": "Clips",
+      "class": "algorithmic",
+      "selectors": [
+        "button[data-a-target=\"clip-feed-next-button\"]",
+        "button[data-a-target=\"clip-feed-previous-button\"]",
+        "section[aria-label=\"Clips\"] [class*=\"dimmed--\"]"
+      ]
+    },
+    {
+      "id": "channelSuggestions",
+      "label": "Suggested streamers on offline channel pages",
+      "group": "Channel page",
+      "class": "algorithmic",
+      "selectors": [
+        "[data-a-target=\"home-shelf-title-users\"]",
+        "#offline-channel-main-content a[data-test-selector=\"user-avatar-card-link\"]"
+      ]
+    },
+    {
+      "id": "endScreen",
+      "label": "Other videos in the player at the end of a video",
+      "group": "Channel page",
+      "class": "algorithmic",
+      "selectors": [
+        "[data-a-target=\"video-player\"] a[href*=\"/videos/\"]",
+        "[data-a-target=\"video-player\"] [class*=\"recommendation\"]",
+        "[data-a-target=\"video-player\"] [data-test-selector*=\"recommend\"]"
       ]
     },
     {
@@ -124,6 +207,31 @@
       "path": "/monstercat",
       "selector": "[data-a-target=\"video-player\"]",
       "label": "Stream player"
+    },
+    {
+      "path": "/twitch",
+      "selector": "[data-test-selector=\"chat-room-component-layout\"]",
+      "label": "Chat"
+    },
+    {
+      "path": "/twitch",
+      "selector": "[data-a-target=\"follow-button\"]",
+      "label": "Follow button"
+    },
+    {
+      "path": "/directory/following",
+      "selector": "[data-test-selector=\"followed-channel\"]",
+      "label": "Followed channels in the side nav"
+    },
+    {
+      "path": "/directory/following",
+      "selector": "[data-a-target=\"following-live-tab\"]",
+      "label": "Following page tabs"
+    },
+    {
+      "path": "/search?term=music",
+      "selector": "[data-a-target=\"search-result-live-channel\"]",
+      "label": "Search results"
     }
   ],
   "probes": [
@@ -134,6 +242,46 @@
         "home",
         "recommended"
       ]
+    },
+    {
+      "path": "/directory",
+      "live": true,
+      "expect": [
+        "browse",
+        "browseNav"
+      ]
+    },
+    {
+      "path": "/twitch",
+      "live": true,
+      "expect": [
+        "alsoWatch",
+        "channelSuggestions"
+      ]
+    },
+    {
+      "path": "/twitch/clip/FurtiveHyperTitanVoteNay-QL1y_VPTjNqd77BE",
+      "live": true,
+      "expect": [
+        "clipFeed"
+      ]
+    },
+    {
+      "path": "/directory/following",
+      "live": false,
+      "needsLogin": true,
+      "expect": [
+        "followingRecommended",
+        "recommendedCategories"
+      ]
+    },
+    {
+      "path": "/",
+      "live": true,
+      "expect": [
+        "home"
+      ],
+      "viewport": "mobile"
     }
   ],
   "walls": [],

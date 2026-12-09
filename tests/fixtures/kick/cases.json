@@ -1,0 +1,60 @@
+{
+  "cases": [
+    {
+      "name": "home feed and sidebar recommendations (saved page)",
+      "url": "https://kick.com/",
+      "fixture": "home",
+      "hidden": [
+        "section[data-testid=\"top-live-categories\"]",
+        "a[data-testid^=\"sidebar-recommended-channel\"]"
+      ],
+      "visible": [
+        "input[data-testid=\"search\"]",
+        "[data-testid=\"sidebar-following\"]"
+      ]
+    },
+    {
+      "name": "channel keeps stream and chat (saved page)",
+      "url": "https://kick.com/destiny",
+      "fixture": "channel",
+      "hidden": [
+        "a[data-testid^=\"sidebar-recommended-channel\"]"
+      ],
+      "visible": [
+        "#channel-chatroom",
+        "[data-testid=\"sidebar-following\"]",
+        "input[data-testid=\"search\"]"
+      ]
+    },
+    {
+      "name": "browse page",
+      "url": "https://kick.com/browse",
+      "fixture": "browse",
+      "hidden": [
+        "[data-testid=\"livestream-results-card\"]",
+        "a[data-testid=\"sidebar-browse\"]",
+        "a[data-testid=\"navbar-browse\"]",
+        "a[data-testid=\"sidebar-events\"]",
+        "a[data-testid=\"sidebar-recommended-channel-1\"]"
+      ],
+      "visible": [
+        "input[data-testid=\"search\"]",
+        "[data-testid=\"sidebar-following\"]",
+        "a[data-testid=\"sidebar-home\"]"
+      ]
+    },
+    {
+      "name": "category page",
+      "url": "https://kick.com/category/example",
+      "fixture": "category",
+      "hidden": [
+        "[data-testid=\"livestream-results-card\"]",
+        "h1[data-testid=\"category-name\"]"
+      ],
+      "visible": [
+        "input[data-testid=\"search\"]",
+        "[data-testid=\"sidebar-following\"]"
+      ]
+    }
+  ]
+}

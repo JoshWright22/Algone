@@ -8,6 +8,11 @@
   "routes": {
     "home": [
       "/"
+    ],
+    "browse": [
+      "/browse*",
+      "/category*",
+      "/categories*"
     ]
   },
   "elements": [
@@ -18,7 +23,9 @@
       "class": "algorithmic",
       "selectors": [
         "main div:has(> section[data-testid=\"top-live-categories\"])",
-        "section[data-testid=\"top-live-categories\"]"
+        "section[data-testid=\"top-live-categories\"]",
+        "main div:has(> [data-testid=\"carousel\"])",
+        "section[data-testid=\"featured-leaderboards-section\"]"
       ],
       "feed": true,
       "routes": [
@@ -32,7 +39,34 @@
       "class": "algorithmic",
       "selectors": [
         "#sidebar-wrapper section:has(a[data-testid^=\"sidebar-recommended-channel\"])",
-        "div:has(> a[data-testid=\"sidebar-show-more-recommended-to-browse\"])"
+        "div:has(> a[data-testid=\"sidebar-show-more-recommended-to-browse\"])",
+        "a[data-testid^=\"sidebar-recommended-channel\"]",
+        "a[data-testid=\"sidebar-show-more-recommended-to-browse\"]"
+      ]
+    },
+    {
+      "id": "browse",
+      "label": "Browse and category pages",
+      "group": "Feeds",
+      "class": "algorithmic",
+      "selectors": [
+        "main > div:has([data-testid=\"livestream-results-card\"])",
+        "main > div:has(h1[data-testid=\"category-name\"])",
+        "main > div:has(a[data-testid=\"tab-livestreams\"])"
+      ],
+      "routes": [
+        "browse"
+      ]
+    },
+    {
+      "id": "browseNav",
+      "label": "Browse and Events in navigation",
+      "group": "Navigation",
+      "class": "algorithmic",
+      "selectors": [
+        "a[data-testid=\"sidebar-browse\"]",
+        "a[data-testid=\"navbar-browse\"]",
+        "a[data-testid=\"sidebar-events\"]"
       ]
     }
   ],
@@ -56,6 +90,21 @@
       "path": "/destiny",
       "selector": "#channel-chatroom",
       "label": "Chat"
+    },
+    {
+      "path": "/destiny",
+      "selector": "[data-testid=\"chat-input\"]",
+      "label": "Chat input"
+    },
+    {
+      "path": "/destiny",
+      "selector": "[data-testid=\"channel-videos-tab\"]",
+      "label": "Channel videos tab"
+    },
+    {
+      "path": "/destiny/videos",
+      "selector": "[data-testid=\"vods-card\"]",
+      "label": "Channel videos"
     }
   ],
   "probes": [
@@ -64,7 +113,8 @@
       "live": true,
       "expect": [
         "home",
-        "sidebarRecommended"
+        "sidebarRecommended",
+        "browseNav"
       ]
     },
     {
@@ -80,6 +130,20 @@
       "live": true,
       "expect": [
         "sidebarRecommended"
+      ]
+    },
+    {
+      "path": "/browse",
+      "live": true,
+      "expect": [
+        "browse"
+      ]
+    },
+    {
+      "path": "/category/irl",
+      "live": true,
+      "expect": [
+        "browse"
       ]
     }
   ],
