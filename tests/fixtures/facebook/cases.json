@@ -1,0 +1,17 @@
+{
+  "cases": [
+    {
+      "name": "home: the News Feed and Watch link are hidden; search and Marketplace stay",
+      "url": "https://www.facebook.com/",
+      "fixture": "home",
+      "hidden": ["[role=\"feed\"]", "a[href=\"/watch/\"]"],
+      "visible": ["[role=\"search\"]", "a[href=\"/marketplace/\"]", "a[href=\"/groups/\"]"]
+    },
+    {
+      "name": "Watch: the feed and its Live and Reels links are hidden",
+      "url": "https://www.facebook.com/watch/",
+      "fixture": "watch",
+      "hidden": ["[role=\"main\"]", "a[href=\"/watch/live/\"]", "a[href=\"/reel/?s=tab\"]"]
+    }
+  ]
+}

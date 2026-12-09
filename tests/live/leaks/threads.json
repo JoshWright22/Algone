@@ -1,0 +1,37 @@
+{
+  "signedIn": [
+    "a[href=\"/activity\"]",
+    "svg[aria-label=\"Create\"]"
+  ],
+  "pages": [
+    {
+      "path": "/",
+      "hidden": [
+        { "label": "For you posts", "selector": "[data-pressable-container]" },
+        { "label": "Trending topics", "selector": "a[href*=\"timely_topics\"]" }
+      ],
+      "keep": [
+        { "label": "Search", "selector": "a[href=\"/search\"]" }
+      ]
+    },
+    {
+      "path": "/@threads",
+      "hidden": [
+        { "label": "Trending topics", "selector": "a[href*=\"timely_topics\"]" }
+      ],
+      "keep": [
+        { "label": "The profile's posts", "selector": "[data-pressable-container]" },
+        { "label": "Search", "selector": "a[href=\"/search\"]" }
+      ]
+    },
+    {
+      "path": "/search?q=cats",
+      "hidden": [
+        { "label": "Trending topics", "selector": "a[href*=\"timely_topics\"]" }
+      ],
+      "keep": [
+        { "label": "Search results", "selector": "[data-pressable-container]" }
+      ]
+    }
+  ]
+}

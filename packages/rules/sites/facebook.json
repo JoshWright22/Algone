@@ -82,7 +82,8 @@
       "class": "algorithmic",
       "selectors": [
         "a[href*=\"/watch/\"][role=\"link\"]",
-        "a[href=\"/watch/\"]"
+        "a[href=\"/watch/\"]",
+        "a[href^=\"/watch/live\"]"
       ]
     },
     {
@@ -92,7 +93,8 @@
       "class": "algorithmic",
       "selectors": [
         "a[href^=\"/reel/\"][role=\"link\"]",
-        "a[href*=\"/reels/\"]"
+        "a[href*=\"/reels/\"]",
+        "a[href=\"/reel/?s=tab\"]"
       ]
     },
     {
@@ -161,6 +163,13 @@
         "home"
       ],
       "needsLogin": true
+    },
+    {
+      "path": "/watch/",
+      "live": true,
+      "expect": [
+        "watchFeed"
+      ]
     }
   ],
   "walls": [
@@ -168,8 +177,8 @@
     "form[action*=\"login\"]"
   ],
   "verified": {
-    "date": "2026-10-31",
+    "date": "2026-12-08",
     "method": "unverified",
-    "notes": "Logged-out page is a login wall. Roles read from Escape the Algorithm (MIT) and general knowledge. Needs the logged-in check."
+    "notes": "Every page served a login wall to the check, and the cookie profile has no Facebook session. Hand-built fixtures cover the News Feed, Watch, and the Watch Live and Reels links; Marketplace stays a link."
   }
 }

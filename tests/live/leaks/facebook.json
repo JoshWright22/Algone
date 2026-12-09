@@ -1,0 +1,30 @@
+{
+  "signedIn": [
+    "[aria-label=\"Your profile\"]",
+    "a[href*=\"/messages/\"]"
+  ],
+  "pages": [
+    {
+      "path": "/watch/",
+      "hidden": [
+        { "label": "Watch videos", "selector": "[role=\"main\"] a[href*=\"/videos/\"]" },
+        { "label": "Reels link", "selector": "a[href^=\"/reel/\"]" },
+        { "label": "Watch live link", "selector": "a[href*=\"/watch/live\"]" }
+      ]
+    },
+    {
+      "path": "/",
+      "signedIn": true,
+      "scroll": true,
+      "hidden": [
+        { "label": "News Feed posts", "selector": "[role=\"feed\"] [role=\"article\"]" },
+        { "label": "Reels link", "selector": "a[href^=\"/reel/\"]" },
+        { "label": "Watch link", "selector": "a[href=\"/watch/\"]" }
+      ],
+      "keep": [
+        { "label": "Search", "selector": "[role=\"search\"], input[type=\"search\"]" },
+        { "label": "Marketplace link", "selector": "a[href*=\"/marketplace/\"]" }
+      ]
+    }
+  ]
+}

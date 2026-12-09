@@ -38,6 +38,17 @@
       ]
     },
     {
+      "id": "trending",
+      "label": "Trending topics",
+      "group": "Feeds",
+      "class": "algorithmic",
+      "selectors": [
+        "a[href*=\"serp_type=timely_topics\"]",
+        "a[href^=\"/search?\"][href*=\"timely_topics\"]"
+      ],
+      "routes": null
+    },
+    {
       "id": "counts",
       "label": "Reply and like counts",
       "group": "Posts",
@@ -58,6 +69,11 @@
       "path": "/",
       "selector": "a[href=\"/search\"]",
       "label": "Search"
+    },
+    {
+      "path": "/search?q=cats",
+      "selector": "input[type=\"search\"]",
+      "label": "Search box"
     }
   ],
   "probes": [
@@ -73,8 +89,8 @@
     "input[autocomplete=\"username\"]"
   ],
   "verified": {
-    "date": "2026-11-13",
+    "date": "2026-12-08",
     "method": "live-logged-out",
-    "notes": "Logged-out home checked from a local browser and a GitHub runner. The structural selector is fragile."
+    "notes": "Passed logged out in Firefox and Chromium (with uBlock Origin): home (For you and trending topics hidden), search and a profile. Not handled: 'Related threads' under an opened post has no stable attribute to select. Signed-in feeds not reached (no Threads session)."
   }
 }
