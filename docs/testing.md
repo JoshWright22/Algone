@@ -71,7 +71,22 @@ no-host fallback (draw blocks Twitch, fun allows it, whatever the file says) all
 
 ## tests/e2e-modes/persite.mjs
 
-<!-- results-persite -->
+Checks, per site, that feeds, recommendations, autoplay, Shorts/Reels, Explore/Trending and For You
+are gone while search, direct links, subscriptions, messages, comments and the user's own page still
+work, using the selectors in each rule file. It now runs logged out; items that need an account come
+out inconclusive.
+
+The one signed-in run (2026-12-08 21:45, before sign-ins were banned from tests):
+
+| Site | Gone | Still works |
+|---|---|---|
+| YouTube | pass | search, direct link, comments pass; subscriptions, own channel not signed in |
+| Reddit, Twitch, Discord | pass | pass |
+| X | feed, recommendations, Explore pass; **For You fails** (the tab effect clicks back to For You) | search, direct link, messages, comments, own profile pass; **Following fails** (the timeline rule hides it too) |
+| Instagram | autoplay, Reels, Explore pass; feed not signed in | direct link passes; rest not signed in |
+| TikTok | pass | direct link, following link pass; rest not signed in |
+
+The X rules are being repaired with the site rules (`packages/rules/sites/x.json`).
 
 ## tests/adversarial/
 
