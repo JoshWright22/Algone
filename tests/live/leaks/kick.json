@@ -1,0 +1,107 @@
+{
+  "pages": [
+    {
+      "path": "/",
+      "scroll": true,
+      "hidden": [
+        {
+          "label": "featured stream carousel",
+          "selector": "[data-testid=\"carousel\"]"
+        },
+        {
+          "label": "top live categories",
+          "selector": "[data-testid=\"category-card-root\"]"
+        },
+        {
+          "label": "home stream cards",
+          "selector": "main [data-testid=\"livestream-results-card\"]"
+        },
+        {
+          "label": "recommended channels in the sidebar",
+          "selector": "a[data-testid^=\"sidebar-recommended-channel\"]"
+        },
+        {
+          "label": "browse link",
+          "selector": "a[href=\"/browse\"][data-testid]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "search",
+          "selector": "input[data-testid=\"search\"]"
+        },
+        {
+          "label": "following",
+          "selector": "[data-testid=\"sidebar-following\"]"
+        }
+      ]
+    },
+    {
+      "path": "/",
+      "viewport": "mobile",
+      "hidden": [
+        {
+          "label": "featured stream carousel",
+          "selector": "[data-testid=\"carousel\"]"
+        },
+        {
+          "label": "home stream cards",
+          "selector": "main [data-testid=\"livestream-results-card\"]"
+        }
+      ]
+    },
+    {
+      "path": "/browse",
+      "hidden": [
+        {
+          "label": "browse stream cards",
+          "selector": "[data-testid=\"livestream-results-card\"]"
+        }
+      ]
+    },
+    {
+      "path": "/category/irl",
+      "hidden": [
+        {
+          "label": "category stream cards",
+          "selector": "[data-testid=\"livestream-results-card\"]"
+        }
+      ]
+    },
+    {
+      "path": "/destiny",
+      "scroll": true,
+      "hidden": [
+        {
+          "label": "recommended channels in the sidebar",
+          "selector": "a[data-testid^=\"sidebar-recommended-channel\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "chat",
+          "selector": "#channel-chatroom"
+        },
+        {
+          "label": "channel videos",
+          "selector": "[data-testid=\"vods-card\"]"
+        }
+      ]
+    },
+    {
+      "path": "/destiny/clips/clip_01JHV4PM1Q1FW2BCGKR258FW37",
+      "hidden": [
+        {
+          "label": "recommended channels in the sidebar",
+          "selector": "a[data-testid^=\"sidebar-recommended-channel\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "clip player",
+          "selector": "video#video-player"
+        }
+      ]
+    }
+  ]
+}

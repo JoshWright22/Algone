@@ -11,8 +11,33 @@
           "selector": "[data-a-target=\"front-page-carousel\"]"
         },
         {
+          "label": "front page shelves",
+          "selector": "[data-a-target=\"front-page-main-content\"] article"
+        },
+        {
           "label": "recommended channels in the side nav",
           "selector": "[data-test-selector=\"recommended-channel\"]"
+        },
+        {
+          "label": "recommended categories in the side nav",
+          "selector": "nav#side-nav a[href^=\"/directory/category/\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "search",
+          "selector": "[data-a-target=\"tray-search-input\"]"
+        }
+      ]
+    },
+    {
+      "path": "/",
+      "host": "m.twitch.tv",
+      "viewport": "mobile",
+      "hidden": [
+        {
+          "label": "mobile home shelves",
+          "selector": "main[aria-label=\"Main Content\"] article"
         }
       ]
     },
@@ -22,6 +47,130 @@
         {
           "label": "browse categories",
           "selector": "[data-a-target=\"root-scroller\"] a[href^=\"/directory/category/\"]"
+        },
+        {
+          "label": "browse link in the top nav",
+          "selector": "nav a[href=\"/directory\"]"
+        }
+      ]
+    },
+    {
+      "path": "/directory/category/music",
+      "hidden": [
+        {
+          "label": "category streams",
+          "selector": "[data-a-target=\"root-scroller\"] article"
+        }
+      ]
+    },
+    {
+      "path": "/directory/following",
+      "signedIn": true,
+      "scroll": true,
+      "hidden": [
+        {
+          "label": "recommended channels on the following page",
+          "selector": "[data-test-selector=\"shelf-card-selector\"]"
+        },
+        {
+          "label": "recommended channels in the side nav",
+          "selector": "a[data-a-id^=\"recommended-channel\"]"
+        },
+        {
+          "label": "recommended categories in the side nav",
+          "selector": "nav#side-nav a[href^=\"/directory/category/\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "followed channels in the side nav",
+          "selector": "a[data-a-id^=\"followed-channel\"]"
+        },
+        {
+          "label": "following tabs",
+          "selector": "[data-a-target=\"following-live-tab\"]"
+        }
+      ]
+    },
+    {
+      "path": "/search?term=minecraft",
+      "hidden": [
+        {
+          "label": "people searching also watch",
+          "selector": "[class*=\"related-live-channels\"] article"
+        }
+      ],
+      "keep": [
+        {
+          "label": "search results",
+          "selector": "[data-a-target=\"search-result-live-channel\"]"
+        }
+      ]
+    },
+    {
+      "path": "/twitch",
+      "scroll": true,
+      "hidden": [
+        {
+          "label": "viewers also watch",
+          "selector": "a[data-a-id^=\"similarity-channel\"]"
+        },
+        {
+          "label": "recommended channels in the side nav",
+          "selector": "a[data-a-id^=\"recommended-channel\"]"
+        },
+        {
+          "label": "suggested streamers shelf",
+          "selector": "#offline-channel-main-content a[data-test-selector=\"user-avatar-card-link\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "chat",
+          "selector": "[data-test-selector=\"chat-room-component-layout\"]"
+        },
+        {
+          "label": "channel tabs",
+          "selector": "a[data-a-target=\"channel-home-tab-Videos\"]"
+        }
+      ]
+    },
+    {
+      "path": "/twitch/clip/FurtiveHyperTitanVoteNay-QL1y_VPTjNqd77BE",
+      "hidden": [
+        {
+          "label": "next clip button",
+          "selector": "button[aria-label=\"Next clip\"]"
+        },
+        {
+          "label": "previous clip button",
+          "selector": "button[aria-label=\"Previous clip\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "clip player",
+          "selector": "main video"
+        }
+      ]
+    },
+    {
+      "path": "/videos/1584791903",
+      "action": "seekEnd",
+      "hidden": [
+        {
+          "label": "other videos in the player",
+          "selector": "[data-a-target=\"video-player\"] a[href*=\"/videos/\"]"
+        },
+        {
+          "label": "recommendations in the player",
+          "selector": "[data-a-target=\"video-player\"] [class*=\"ecommend\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "video player",
+          "selector": "[data-a-target=\"video-player\"] video"
         }
       ]
     }
