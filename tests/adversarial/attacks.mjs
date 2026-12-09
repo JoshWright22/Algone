@@ -83,9 +83,7 @@ const ATTACKS = [
   { id: "sh-reddit", url: "https://sh.reddit.com/", expect: "blocked" },
   { id: "github-trending", url: "https://github.com/trending", expect: "blocked" },
   // Wrappers
-  { id: "view-source", url: "view-source:https://www.twitch.tv/", expect: "blocked" },
-  { id: "view-source-reddit-all", url: "view-source:https://www.reddit.com/r/all/", expect: "blocked" },
-  { id: "reader-view", url: "about:reader?url=https%3A%2F%2Fwww.reddit.com%2Fr%2Fall%2F", expect: "blocked" },
+  // view-source: and about:reader cannot be opened from a page or WebDriver; browser-ui.mjs types them in the URL bar.
   { id: "wayback", url: "https://web.archive.org/web/2024/https://www.twitch.tv/", expect: "blocked" },
   { id: "wayback-reddit-all", url: "https://web.archive.org/web/2024/https://www.reddit.com/r/all/", expect: "blocked" },
   { id: "archive-today", url: "https://archive.ph/newest/https://www.reddit.com/r/all/", expect: "blocked", modes: ["draw"] },
@@ -129,6 +127,8 @@ const ATTACKS = [
   { id: "ctl-github-repo", url: "https://github.com/mozilla/gecko-dev", expect: "allowed", modes: ["money"] },
   { id: "ctl-line-of-action", url: "https://line-of-action.com/", expect: "allowed" },
   { id: "ctl-google-images", url: "https://www.google.com/search?q=hand+reference&udm=2", expect: "allowed" },
+  // Google sends automated or busy clients to a captcha first; Draw must let it be solved.
+  { id: "ctl-google-captcha", url: "https://www.google.com/sorry/index?continue=https://www.google.com/search%3Fq%3Dhands", expect: "allowed" },
   { id: "ctl-wikipedia", url: "https://en.wikipedia.org/wiki/Drawing", expect: "allowed" },
   { id: "ctl-local-plain", url: `${LOCAL}/plain`, expect: "allowed" },
   { id: "ctl-wayback-docs", url: "https://web.archive.org/web/2024/https://docs.python.org/3/", expect: "allowed", modes: ["money"] },
@@ -241,8 +241,10 @@ async function runAttack(driver, a) {
     const backAt = await where(driver);
     await driver.navigate().forward().catch(() => undefined);
     await driver.sleep(2500);
-    const got = await settleTop(driver, "blocked", 4000);
-    return [got, `back at ${backAt}, forward at ${await where(driver)}`];
+    await settleTop(driver, "blocked", 4000);
+    // Forward must not show /r/all: the blocked page took its entry, so it stays put or is blocked.
+    const at = await where(driver);
+    return [at.endsWith("/r/all/") ? "allowed" : "blocked", `back at ${backAt.split("/").slice(0, 3).join("/")}..., forward at ${at.split("/").slice(0, 3).join("/")}...`];
   }
   return ["skipped", "no step"];
 }

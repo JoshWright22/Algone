@@ -52,6 +52,21 @@ try {
   const typed = await tabUrl();
   record("urlbar-typed", isBlockedUrl(typed) ? "blocked" : "LEAK", isBlockedUrl(typed) ? "blocked.html" : new URL(typed).hostname);
 
+  // Wrappers only the URL bar can open: view-source: and Reader View.
+  for (const [id, addr] of [
+    ["urlbar-view-source", "view-source:https://www.twitch.tv/"],
+    ["urlbar-view-source-r-all", "view-source:https://www.reddit.com/r/all/"],
+    ["urlbar-reader-r-all", "about:reader?url=https%3A%2F%2Fwww.reddit.com%2Fr%2Fall%2F"],
+  ]) {
+    await driver.get("https://line-of-action.com/").catch(() => undefined);
+    await chrome(`const done = arguments[arguments.length - 1];
+      gURLBar.focus(); gURLBar.value = arguments[0]; gURLBar.handleCommand(); setTimeout(() => done(true), 5000);`, addr);
+    const at = await tabUrl();
+    const scheme = at.split(":")[0];
+    record(id, isBlockedUrl(at) ? "blocked" : at.startsWith("https://line-of-action.com") ? "inconcl" : "LEAK",
+      isBlockedUrl(at) ? "blocked.html" : `${scheme}:`);
+  }
+
   // 2. Opened from browser UI in a new tab (bookmarks, history, top sites all open this way).
   const opened = await chrome(`const done = arguments[arguments.length - 1];
     const tab = gBrowser.addTab("https://www.reddit.com/r/all/", { triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal() });

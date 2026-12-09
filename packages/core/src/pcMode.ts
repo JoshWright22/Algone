@@ -24,6 +24,12 @@ export interface ModeConfig {
   default: "allow" | "block";
   allow: string[];
   block: string[];
+  /**
+   * Words naming self-hosted front-end software (invidious, nitter). A host with a label that is the
+   * word, or the word followed by a digit or "-", is blocked like a `block` host: instances come and
+   * go faster than any list.
+   */
+  blockLabels?: string[];
   /** Per host pattern; the longest matching pattern decides that host's pages. */
   paths: Record<string, PathRules>;
 }
@@ -159,6 +165,17 @@ function longestHost<T>(table: Record<string, T>, host: string): [string, T] | n
   return best;
 }
 
+/** The `blockLabels` word one of the host's labels names, or null. */
+export function labelBlocked(host: string, words: string[] | undefined): string | null {
+  if (!words?.length) return null;
+  const labels = host.toLowerCase().replace(/\.+$/, "").split(".").slice(0, -1);
+  for (const w of words) {
+    const word = w.toLowerCase();
+    if (labels.some((l) => l === word || (l.startsWith(word) && /^[0-9-]/.test(l.slice(word.length))))) return word;
+  }
+  return null;
+}
+
 const longestIn = (list: string[], host: string): string | null =>
   list.filter((p) => !p.includes("/") && hostMatches(host, p)).sort((a, b) => b.length - a.length)[0] ?? null;
 
@@ -193,6 +210,7 @@ export function decideUrl(url: string, state: Pick<PcState, "mode" | "allow" | "
   }
   if ((state.allow ?? []).some((e) => entryMatches(e, host, path, params))) return { block: false };
 
+  if (labelBlocked(host, cfg.blockLabels)) return { block: true, reason: `${label} mode blocks this site`, host };
   const rules = longestHost(cfg.paths, host);
   const hostBlocked = longestIn(cfg.block, host);
   const hostAllowed = longestIn(cfg.allow, host);
@@ -340,6 +358,7 @@ export function decideFrame(
   const named =
     (state.block ?? []).some((e) => hostMatches(d.host, hostOf(e))) ||
     (cfg?.block ?? []).some((e) => hostMatches(d.host, hostOf(e))) ||
+    !!labelBlocked(d.host, cfg?.blockLabels) ||
     rules.some((r) => r.hosts.some((h) => hostMatches(d.host, site(h))));
   return named ? d : { block: false };
 }

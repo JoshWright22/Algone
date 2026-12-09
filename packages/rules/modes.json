@@ -13,6 +13,7 @@
         "localhost", "127.0.0.1"
       ],
       "block": ["discordsays.com"],
+      "blockLabels": ["invidious", "piped", "redlib", "libreddit", "teddit", "nitter", "proxitok", "poketube", "rimgo", "safetwitch", "twineo"],
       "paths": {
         "artstation.com": { "default": "block", "allow": ["/artwork/**", "/search/**", "/search", "/*/albums/**", "/*"] },
         "cdna.artstation.com": { "default": "allow" },
@@ -22,7 +23,7 @@
           "allow": ["/search/**", "/pin/**", "/login/**", "/*/*"],
           "block": ["/today/**", "/ideas/**", "/explore/**", "/videos/**", "/news_hub/**", "/shopping/**"]
         },
-        "google.com": { "default": "block", "allow": ["/search", "/imgres", "/url", "/images", "/imghp"] },
+        "google.com": { "default": "block", "allow": ["/search", "/imgres", "/url", "/images", "/imghp", "/sorry/**"] },
         "news.google.com": { "default": "block" },
         "accounts.google.com": { "default": "allow" },
         "bing.com": { "default": "block", "allow": ["/search", "/images/**", "/ck/a", "/visualsearch/**"] },
@@ -64,6 +65,7 @@
         "urlebird.com", "picuki.com", "imginn.com", "dumpor.com", "greatfon.com",
         "hckrnews.com", "hackerweb.app", "hn.premii.com"
       ],
+      "blockLabels": ["invidious", "piped", "redlib", "libreddit", "teddit", "nitter", "proxitok", "poketube", "rimgo", "safetwitch", "twineo"],
       "paths": {
         "youtube.com": {
           "default": "block",
