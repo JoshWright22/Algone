@@ -4,7 +4,7 @@ import type { PageEffect, PageSite } from "./types";
 
 const clicked = new WeakSet<Element>();
 /** Per selector: the switch last clicked off, and whether it was seen off since. */
-const switchedOff = new Map<string, { el: Element; seenOff: boolean }>();
+const switchedOff = new Map<string, { el: Element; seenOff: boolean; observer?: MutationObserver; clicks: number[] }>();
 
 function query(selector: string | undefined): Element[] {
   if (!selector) return [];
@@ -24,11 +24,24 @@ function clickOnce(selector: string | undefined): void {
   }
 }
 
+/** At most this many clicks on one switch within CLICK_WINDOW_MS, so Algone never fights a site in a loop. */
+const MAX_CLICKS = 4;
+const CLICK_WINDOW_MS = 30_000;
+
+/** Stops watching a switch: its effect is off (a snooze, or autoplay allowed in settings). */
+function releaseSwitch(selector: string | undefined): void {
+  if (!selector) return;
+  const prev = switchedOff.get(selector);
+  prev?.observer?.disconnect();
+  switchedOff.delete(selector);
+}
+
 /**
  * Clicks a switch off whenever the selector (which names its "on" state) matches: YouTube turns
  * autoplay back on when it rebuilds the player or loads the next video. The same element is
  * clicked again only after it was seen off, so a click the site ignores is never repeated
- * (repeating it could switch the setting back and forth).
+ * (repeating it could switch the setting back and forth). The clicked switch's own attributes
+ * are watched too: a site can turn it back on without any other change to the page.
  */
 function clickWhenOn(selector: string | undefined): void {
   if (!selector) return;
@@ -45,7 +58,18 @@ function clickWhenOn(selector: string | undefined): void {
   const el = query(selector)[0];
   if (!(el instanceof HTMLElement)) return;
   if (prev && prev.el === el && !prev.seenOff) return;
-  switchedOff.set(selector, { el, seenOff: false });
+  const now = Date.now();
+  const clicks = (prev?.clicks ?? []).filter((t) => now - t < CLICK_WINDOW_MS);
+  if (clicks.length >= MAX_CLICKS) return;
+  let observer = prev?.el === el ? prev.observer : undefined;
+  if (!observer) {
+    prev?.observer?.disconnect();
+    observer = new MutationObserver(() => {
+      if (switchedOff.get(selector)?.observer === observer) clickWhenOn(selector);
+    });
+    observer.observe(el, { attributes: true });
+  }
+  switchedOff.set(selector, { el, seenOff: false, observer, clicks: [...clicks, now] });
   el.click();
 }
 
@@ -71,7 +95,11 @@ export function moveTo(path: string, replace = true): void {
 
 export function runEffects(effects: PageEffect[], active: string[], routes: string[]): void {
   for (const e of effects) {
-    if (!active.includes(e.id)) continue;
+    if (!active.includes(e.id)) {
+      // A switch the user may now turn on by hand (a snooze) is left alone.
+      if (e.effect === "stopAutoplay") releaseSwitch(e.selector);
+      continue;
+    }
     if (e.effect === "shortsToWatch") {
       const target = shortsTarget(location.pathname);
       if (target) moveTo(target);

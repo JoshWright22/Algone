@@ -182,3 +182,57 @@ test("YouTube autoplay: a switch that ignores the click is not clicked again and
   }
   expect(await page.evaluate(() => (window as unknown as { clicks: number }).clicks)).toBe(1);
 });
+
+test("YouTube autoplay: a user who turns it on during a snooze is left alone; it goes off when the snooze ends", async ({ h }) => {
+  await h.context.route("https://www.youtube.com/watch*", html(`<!doctype html><html><body>
+    <div id="movie_player"><video class="html5-main-video"></video>
+    <div class="ytp-autonav-toggle"><button class="ytp-autonav-toggle-button" aria-checked="true">Autoplay</button></div></div>
+    <script>
+      window.clicks = 0;
+      const b = document.querySelector(".ytp-autonav-toggle-button");
+      b.addEventListener("click", () => { window.clicks++; b.setAttribute("aria-checked", String(b.getAttribute("aria-checked") !== "true")); });
+    </script></body></html>`));
+  const page = await h.context.newPage();
+  await page.goto("https://www.youtube.com/watch?v=sample01");
+  await waitAttrs(page);
+  const state = () => page.evaluate(() => document.querySelector(".ytp-autonav-toggle-button")!.getAttribute("aria-checked"));
+  await expect.poll(state).toBe("false");
+  const runtime = await getStorage(h, "runtime");
+  runtime.snoozes.youtube = { until: Date.now() + 10 * 60_000 };
+  await setStorage(h, { runtime });
+  await page.waitForFunction(() => document.documentElement.getAttribute("data-algone-show")?.includes("youtube.autoplay"));
+  // The switch shows again; the user turns autoplay on, and the page keeps changing.
+  await page.click(".ytp-autonav-toggle-button");
+  for (let i = 0; i < 10; i++) {
+    await page.evaluate((n) => document.body.append(String(n)), i);
+    await page.waitForTimeout(150);
+  }
+  expect(await state()).toBe("true");
+  expect(await page.evaluate(() => (window as unknown as { clicks: number }).clicks)).toBe(2);
+  // The snooze ends: the feed rules are back, so autoplay is switched off again.
+  runtime.snoozes.youtube.until = Date.now() + 500;
+  await setStorage(h, { runtime });
+  await expect.poll(state, { timeout: 8_000 }).toBe("false");
+});
+
+test("YouTube autoplay: a site that turns the switch straight back on is not fought in a loop", async ({ h }) => {
+  await h.context.route("https://www.youtube.com/watch*", html(`<!doctype html><html><body>
+    <div id="movie_player"><video class="html5-main-video"></video>
+    <div class="ytp-autonav-toggle"><button class="ytp-autonav-toggle-button" aria-checked="true">Autoplay</button></div></div>
+    <script>
+      window.clicks = 0;
+      const b = document.querySelector(".ytp-autonav-toggle-button");
+      b.addEventListener("click", () => {
+        window.clicks++;
+        b.setAttribute("aria-checked", "false");
+        setTimeout(() => b.setAttribute("aria-checked", "true"), 20);
+      });
+    </script></body></html>`));
+  const page = await h.context.newPage();
+  await page.goto("https://www.youtube.com/watch?v=sample01");
+  await waitAttrs(page);
+  await page.waitForTimeout(2_000);
+  const clicks = await page.evaluate(() => (window as unknown as { clicks: number }).clicks);
+  expect(clicks).toBeGreaterThan(0);
+  expect(clicks).toBeLessThanOrEqual(4);
+});
