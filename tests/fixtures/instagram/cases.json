@@ -4,35 +4,67 @@
       "name": "home: feed, suggestions, Explore and Reels links hidden; messages stay",
       "url": "https://www.instagram.com/",
       "fixture": "home",
-      "hidden": ["main article", "a[href=\"/explore/\"]", "a[href=\"/reels/\"]"],
-      "visible": ["a[href=\"/direct/inbox/\"]"]
+      "hidden": [
+        "main article",
+        "a[href=\"/explore/\"]",
+        "a[href=\"/reels/\"]"
+      ],
+      "visible": [
+        "a[href=\"/direct/inbox/\"]"
+      ]
     },
     {
       "name": "a profile: posts stay, the Reels tab goes",
       "url": "https://www.instagram.com/sample_account/",
       "fixture": "profile",
-      "hidden": ["a[href=\"/sample_account/reels/\"]", "a[href=\"/explore/\"]", "a[href=\"/reels/\"]"],
-      "visible": ["main header", "#post1", "#reel1", "a[href=\"/sample_account/tagged/\"]", "a[href=\"/direct/inbox/\"]"]
+      "hidden": [
+        "a[href=\"/sample_account/reels/\"]",
+        "a[href=\"/explore/\"]",
+        "a[href=\"/reels/\"]"
+      ],
+      "visible": [
+        "main header",
+        "#post1",
+        "#reel1",
+        "a[href=\"/sample_account/tagged/\"]",
+        "a[href=\"/direct/inbox/\"]"
+      ]
     },
     {
-      "name": "a profile's Reels grid is hidden",
+      "name": "a profile's Reels grid is hidden (logged-out tab shape, href=\"#\")",
       "url": "https://www.instagram.com/sample_account/reels/",
       "fixture": "profile-reels",
-      "hidden": ["#reel1", "#reel2"],
-      "visible": ["main header", "a[href=\"/sample_account/\"]"]
+      "hidden": [
+        "#reel1",
+        "#reel2",
+        "#reels-tab"
+      ],
+      "visible": [
+        "main header",
+        "a[href=\"/sample_account/\"]"
+      ]
     },
     {
       "name": "a direct reel link: the reel and comments stay, the audio feed link goes",
       "url": "https://www.instagram.com/sample_account/reel/BBBB/",
       "fixture": "reel",
-      "hidden": ["#audio"],
-      "visible": ["#opened", "#comments", "#more"]
+      "hidden": [
+        "#audio"
+      ],
+      "visible": [
+        "#opened",
+        "#comments",
+        "#more"
+      ]
     },
     {
       "name": "the Reels feed is hidden",
       "url": "https://www.instagram.com/reels/BBBB/",
       "fixture": "reels",
-      "hidden": ["main video", "[aria-label=\"Navigate to next Reel\"]"]
+      "hidden": [
+        "main video",
+        "[aria-label=\"Navigate to next Reel\"]"
+      ]
     }
   ]
 }

@@ -89,8 +89,8 @@
     "input[autocomplete=\"username\"]"
   ],
   "verified": {
-    "date": "2026-11-13",
+    "date": "2026-12-08",
     "method": "live-logged-out",
-    "notes": "Logged-out home checked from a local browser and a GitHub runner. The structural selector is fragile."
+    "notes": "Passed logged out in Firefox and Chromium (with uBlock Origin): home (For you and trending topics hidden), search and a profile. Not handled: 'Related threads' under an opened post has no stable attribute to select. Signed-in feeds not reached (no Threads session)."
   }
 }

@@ -108,7 +108,9 @@
       "class": "algorithmic",
       "selectors": [
         "main [role=\"tablist\"] a[href$=\"/reels/\"]",
-        "main:has([role=\"tablist\"] a[aria-selected=\"true\"][href$=\"/reels/\"]) a[href*=\"/reel/\"]"
+        "main [role=\"tablist\"] a:has(svg[aria-label=\"Reels\"])",
+        "main:has([role=\"tablist\"] a[aria-selected=\"true\"][href$=\"/reels/\"]) a[href*=\"/reel/\"]",
+        "main:has([role=\"tablist\"] a[aria-selected=\"true\"] svg[aria-label=\"Reels\"]) a[href*=\"/reel/\"]"
       ],
       "routes": null
     },
@@ -208,8 +210,8 @@
     "input[name=\"username\"]"
   ],
   "verified": {
-    "date": "2026-10-31",
-    "method": "unverified",
-    "notes": "/explore/ checked logged out. The home feed needs the logged-in check."
+    "date": "2026-12-08",
+    "method": "live-logged-out",
+    "notes": "Passed logged out in Firefox and Chromium (with uBlock Origin): Explore, the /reels/ feed, a profile, its Reels tab and grid, a direct reel and post, and a direct reel on mobile. The signed-in home feed, Suggested for you and the Following feed were not reached: the cookie profile has no Instagram session. Hand-built fixtures cover those."
   }
 }

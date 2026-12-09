@@ -204,8 +204,8 @@
   ],
   "walls": [],
   "verified": {
-    "date": "2026-11-13",
+    "date": "2026-12-08",
     "method": "live-logged-out",
-    "notes": "Home and explore checked logged out."
+    "notes": "Passed logged out in Firefox and Chromium (with uBlock Origin): Explore, LIVE, search, a profile and a direct video link (the swipe list after the opened video is hidden). Logged out, / and /foryou land on Explore, so the For You feed and Following were not reached; no TikTok session in the cookie profile."
   }
 }
