@@ -65,6 +65,24 @@ class UserJsTests(unittest.TestCase):
     def test_empty_file(self):
         self.assertEqual(install.user_js_remove(install.user_js_apply("", install.USER_PREFS)), "")
 
+    def test_markers_only_as_whole_lines_and_must_pair(self):
+        text = 'user_pref("a", "// algone-begin");\nuser_pref("b", 1);\n'
+        self.assertEqual(install.user_js_remove(text), text)
+        for bad in ["// algone-begin\nx\n", "x\n// algone-end\n", "// algone-begin\n// algone-begin\n// algone-end\n"]:
+            with self.subTest(bad=bad), self.assertRaises(install.UserJsError):
+                install.user_js_apply(bad, install.USER_PREFS)
+
+    def test_reset_restores_defaults_but_respects_own_lines(self):
+        own = 'user_pref("extensions.autoDisableScopes", 3);\n'
+        text = install.user_js_apply(own, install.USER_PREFS)
+        reset = install.user_js_reset(text)
+        self.assertIn('user_pref("xpinstall.signatures.required", true);', reset)
+        self.assertIn('user_pref("extensions.startupScanScopes", 0);', reset)
+        self.assertEqual(reset.count("extensions.autoDisableScopes"), 1)  # the user's own line wins
+        self.assertEqual(install.user_js_apply(reset, install.USER_PREFS), text)  # reinstall replaces it
+        once = install.user_js_reset("")
+        self.assertEqual(install.user_js_reset(once), once)
+
 
 class ProfilesIniTests(unittest.TestCase):
     INI = (
@@ -98,6 +116,9 @@ class ProfilesIniTests(unittest.TestCase):
             ini.write_text(self.INI.replace("[Install123]\nDefault=Profiles/b.default-release\n", ""), encoding="utf-8")
             self.assertTrue(install.find_signed_in_profile(Path(d)).endswith("b.default-release"))
             self.assertEqual(install.find_signed_in_profile(Path(d) / "none"), "")
+            # Developer Edition's own [Install*] section comes first; the release profile still wins.
+            ini.write_text("[InstallAAA]\nDefault=Profiles/c.dev-edition-default\n\n" + self.INI, encoding="utf-8")
+            self.assertTrue(install.find_signed_in_profile(Path(d)).endswith("b.default-release"))
 
 
 class ConfigTests(unittest.TestCase):
@@ -206,7 +227,9 @@ class AddonTests(unittest.TestCase):
         self.install(make_xpi(self.d / "a.xpi"))
         install.uninstall_from_profile(self.profile, Logs(), False)
         self.assertIsNone(install.read_pointer(self.profile))
-        self.assertEqual((self.profile / "user.js").read_text(encoding="utf-8"), 'user_pref("keep", 1);\n')
+        text = (self.profile / "user.js").read_text(encoding="utf-8")
+        self.assertTrue(text.startswith('user_pref("keep", 1);\n'))
+        self.assertIn('user_pref("xpinstall.signatures.required", true);', text)
         install.prune_addon_dirs(self.root, {"draw": self.profile}, Logs(), False)
         self.assertEqual(list(self.root.iterdir()), [])
 
@@ -265,7 +288,12 @@ class FunProfileTests(unittest.TestCase):
             make_xpi(src / "extensions" / "langpack-xx@firefox.mozilla.org.xpi")
             site = src / "storage" / "default" / "https+++example.com" / "ls"
             site.mkdir(parents=True)
-            (site / "data.sqlite").write_bytes(b"x")
+            (site / "data.sqlite").write_bytes(b"x")  # not a database: copied as it is
+            ls = sqlite3.connect(site / "real.sqlite")
+            ls.execute("pragma journal_mode=wal")
+            ls.execute("create table t (x)")
+            ls.execute("insert into t values (7)")
+            ls.commit()  # the row sits in the WAL until a checkpoint, as with a running Firefox
             (src / "storage" / "default" / "moz-extension+++abc").mkdir()
             (src / "logins.json").write_text("{}", encoding="utf-8")
             db = sqlite3.connect(src / "cookies.sqlite")
@@ -273,10 +301,16 @@ class FunProfileTests(unittest.TestCase):
             db.execute("insert into moz_cookies values ('n')")
             db.commit()
             db.close()
-            before = {p: p.stat().st_mtime_ns for p in src.rglob("*")}
+            before = {p: p.stat().st_mtime_ns for p in src.rglob("*") if not p.name.endswith(("-wal", "-shm"))}
             fun = Path(d) / "fun-profile"
             install.seed_fun_profile(fun, src, Logs())
-            self.assertEqual({p: p.stat().st_mtime_ns for p in src.rglob("*")}, before)  # source untouched
+            after = {p: p.stat().st_mtime_ns for p in src.rglob("*") if not p.name.endswith(("-wal", "-shm"))}
+            self.assertEqual(after, before)  # source untouched
+            ls.close()
+            copied = sqlite3.connect(fun / "storage" / "default" / "https+++example.com" / "ls" / "real.sqlite")
+            self.assertEqual(copied.execute("select x from t").fetchone()[0], 7)
+            copied.close()
+            self.assertFalse((fun / "storage" / "default" / "https+++example.com" / "ls" / "real.sqlite-wal").exists())
             got = sqlite3.connect(fun / "cookies.sqlite")
             self.assertEqual(got.execute("select count(*) from moz_cookies").fetchone()[0], 1)
             got.close()
@@ -354,6 +388,35 @@ class MainTests(unittest.TestCase):
                     unhost.assert_called_once()
             self.assertEqual(list((d / "state" / "addon").iterdir()), [])
             self.assertIn("Name=Fun", ini.read_text(encoding="utf-8"))
+
+    def test_relative_config_gives_absolute_paths(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            (d / "draw").mkdir()
+            (d / "personal.json").write_text(json.dumps({"mode_file": "m", "profiles": {"draw": "draw"}}), encoding="utf-8")
+            (d / "xpi").mkdir()
+            make_xpi(d / "xpi" / "algone-draw.xpi")
+            cwd = os.getcwd()
+            os.chdir(d)
+            env = {"USERPROFILE": str(d), "LOCALAPPDATA": str(d), "APPDATA": str(d)}
+            try:
+                with mock.patch.object(install, "install_host"), mock.patch.dict(os.environ, env), redirect_stdout(io.StringIO()):
+                    self.assertEqual(install.main(["--config", "personal.json", "--profiles", "draw", "--skip-build"]), 0)
+            finally:
+                os.chdir(cwd)
+            pointer = install.read_pointer(d / "draw")
+            self.assertTrue(pointer.is_absolute() and pointer.is_dir())
+
+    def test_ascii_path(self):
+        self.assertEqual(install.ascii_path("C:\\plain\\path"), "C:\\plain\\path")
+        with tempfile.TemporaryDirectory() as d:
+            odd = Path(d) / "caf\u00e9"
+            odd.mkdir()
+            try:
+                got = install.ascii_path(odd)
+            except SystemExit:
+                return  # 8.3 names are off on this volume: refusing is the right answer
+            self.assertTrue(got.isascii() and Path(got).is_dir())
 
     def test_rejects_unknown_mode(self):
         with self.assertRaises(SystemExit):

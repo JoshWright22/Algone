@@ -184,6 +184,16 @@ class ProtocolTests(unittest.TestCase):
             _, replies = self.run_serve(frame({"t": "getMode"}))
         self.assertEqual(replies[0]["task"], "dessin é ✏")
 
+    def test_lone_surrogate_in_mode_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            mode = Path(d) / "mode.json"
+            mode.write_text('{"mode":"draw","since":"s","task":"x\\ud800y"}', encoding="utf-8")
+            with mock.patch.dict(os.environ, {"ALGONE_MODE_FILE": str(mode)}):
+                n, replies = self.run_serve(frame({"t": "getMode"}) + frame({"t": "ping"}))
+        self.assertEqual(n, 2)
+        self.assertEqual(replies[0]["mode"], "draw")
+        self.assertTrue(replies[1]["ok"])
+
     def test_handler_crash_still_replies(self):
         with mock.patch.object(algone_host, "read_mode", side_effect=RuntimeError("boom")):
             _, replies = self.run_serve(frame({"t": "getMode"}))

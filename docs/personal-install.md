@@ -91,9 +91,17 @@ py -3.12 scripts/personal/install.py --uninstall                  # every mode, 
 py -3.12 scripts/personal/install.py --uninstall --profiles fun   # one profile; the host stays
 ```
 
-This removes the pointer file (and any old `.xpi` copy), the `user.js` block, the unpacked builds and,
-when all modes are uninstalled, the host files and its registry key. `personal.json`, the built
-XPIs and the fun profile itself stay.
+This removes the pointer file (and any old `.xpi` copy) and the unpacked builds. When all modes are
+uninstalled, it also removes the host files and the host's registry key. Firefox keeps `user.js` values in `prefs.js` after
+the line is gone, so the managed block is replaced by one that puts Firefox's defaults back
+(signatures required, add-ons in the profile disabled until approved). Prefs that the rest of
+`user.js` sets itself are left alone, and the block can be deleted after one start.
+`personal.json`, the built XPIs and the fun profile itself stay.
+
+If the `// algone-begin` / `// algone-end` lines in a `user.js` were edited so that they no longer
+pair up, the installer stops and names the file rather than guess which lines are its own.
+Paths written into the `.bat` and pointer files must be plain ASCII. The installer uses the
+8.3 short name when a path is not ASCII, and stops if there is none.
 
 ## Notes
 

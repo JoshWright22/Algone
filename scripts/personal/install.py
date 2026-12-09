@@ -75,14 +75,19 @@ def find_signed_in_profile(appdata: Path) -> str:
         sections = parse_ini(ini.read_text(encoding="utf-8"))
     except OSError:
         return ""
-    for name, keys in sections:
-        if name.startswith("Install") and keys.get("Default"):
-            return str((root / keys["Default"]).resolve())
+    def full(path: str, relative: bool) -> str:
+        return str((root / path).resolve()) if relative else path
+
+    installs = [k["Default"] for n, k in sections if n.startswith("Install") and k.get("Default")]
+    # Developer Edition adds its own [Install*] section; the signed-in one is release's.
+    for d in installs:
+        if d.endswith(".default-release"):
+            return full(d, not os.path.isabs(d))
     for name, keys in sections:
         path = keys.get("Path", "")
         if name.startswith("Profile") and path.endswith(".default-release"):
-            return str((root / path).resolve()) if keys.get("IsRelative") == "1" else path
-    return ""
+            return full(path, keys.get("IsRelative") == "1")
+    return full(installs[0], not os.path.isabs(installs[0])) if installs else ""
 
 
 def default_config() -> dict:
@@ -142,6 +147,21 @@ def read_keep_newlines(path: Path) -> str:
         return f.read()
 
 
+def ascii_path(p: Path | str) -> str:
+    """cmd.exe reads .bat files and Firefox reads pointer files in a legacy code page, so the paths
+    written there must be ASCII. Falls back to the 8.3 short name, else stops with an error."""
+    text = str(p)
+    if text.isascii():
+        return text
+    if sys.platform == "win32":
+        import ctypes
+
+        buf = ctypes.create_unicode_buffer(1024)
+        if ctypes.windll.kernel32.GetShortPathNameW(text, buf, 1024) and buf.value.isascii():
+            return buf.value
+    raise SystemExit(f"this path must be plain ASCII (rename the folder or enable 8.3 names): {text}")
+
+
 def same_file(a: Path, b: Path) -> bool:
     try:
         return a.stat().st_size == b.stat().st_size and a.read_bytes() == b.read_bytes()
@@ -168,26 +188,63 @@ def pref_line(name: str, value: object) -> str:
     return f'user_pref("{name}", {json.dumps(value)});'
 
 
-def managed_block(prefs: dict[str, object]) -> str:
-    lines = [BEGIN, "// Written by Algone scripts/personal/install.py. Edits inside this block are replaced."]
-    lines += [pref_line(k, v) for k, v in prefs.items()]
-    lines.append(END)
-    return "\n".join(lines)
+# Firefox keeps user.js values in prefs.js after the line is gone, so uninstalling writes these
+# defaults back (only for prefs the rest of user.js does not set itself).
+RESET_PREFS: dict[str, object] = {
+    "xpinstall.signatures.required": True,
+    "extensions.autoDisableScopes": 15,
+    "extensions.startupScanScopes": 0,
+}
+INSTALL_NOTE = "// Written by Algone scripts/personal/install.py. Edits inside this block are replaced."
+RESET_NOTE = "// Algone was uninstalled: these put Firefox's defaults back. Safe to delete after one start."
 
 
-_BLOCK_RE = re.compile(re.escape(BEGIN) + r".*?" + re.escape(END) + r"[ \t]*(\r?\n)?", re.S)
+class UserJsError(ValueError):
+    pass
+
+
+def managed_block(prefs: dict[str, object], note: str = INSTALL_NOTE) -> str:
+    return "\n".join([BEGIN, note, *(pref_line(k, v) for k, v in prefs.items()), END])
+
+
+def user_js_remove(text: str) -> str:
+    """Drops the managed block. Markers count only as whole lines; unpaired markers raise
+    UserJsError instead of guessing which lines are ours."""
+    out: list[str] = []
+    inside = False
+    for line in text.splitlines(keepends=True):
+        s = line.strip()
+        if s == BEGIN:
+            if inside:
+                raise UserJsError(f"two '{BEGIN}' lines without '{END}' between them")
+            inside = True
+        elif s == END:
+            if not inside:
+                raise UserJsError(f"'{END}' without '{BEGIN}' before it")
+            inside = False
+        elif not inside:
+            out.append(line)
+    if inside:
+        raise UserJsError(f"'{BEGIN}' without '{END}' after it")
+    return "".join(out)
+
+
+def _with_block(rest: str, block: str) -> str:
+    if rest and not rest.endswith("\n"):
+        rest += "\n"
+    return rest + block + "\n"
 
 
 def user_js_apply(text: str, prefs: dict[str, object]) -> str:
     """Puts the managed block at the end of user.js, replacing an old one and keeping the rest."""
+    return _with_block(user_js_remove(text), managed_block(prefs))
+
+
+def user_js_reset(text: str) -> str:
+    """Replaces the managed block with Firefox's defaults for the prefs it had loosened."""
     rest = user_js_remove(text)
-    if rest and not rest.endswith("\n"):
-        rest += "\n"
-    return rest + managed_block(prefs) + "\n"
-
-
-def user_js_remove(text: str) -> str:
-    return _BLOCK_RE.sub("", text)
+    prefs = {k: v for k, v in RESET_PREFS.items() if not re.search(r'user_pref\(\s*"' + re.escape(k) + '"', rest)}
+    return _with_block(rest, managed_block(prefs, RESET_NOTE)) if prefs else rest
 
 
 # ---------------------------------------------------------------- profiles.ini
@@ -315,7 +372,7 @@ def host_manifest(host_name: str, bat: Path) -> dict:
     return {
         "name": host_name,
         "description": "Algone PC mode (reads the mode file)",
-        "path": str(bat),
+        "path": str(bat),  # read by Firefox as JSON (UTF-8), so any path works here
         "type": "stdio",
         "allowed_extensions": [ADDON_ID],
     }
@@ -327,7 +384,7 @@ def install_host(host_dir: Path, host_name: str, log, dry_run: bool) -> None:
     bat = host_dir / f"{host_name}.bat"
     manifest = host_dir / f"{host_name}.json"
     files = {
-        bat: host_bat(sys.executable, script),
+        bat: host_bat(ascii_path(sys.executable), Path(ascii_path(host_dir)) / script.name),
         manifest: json.dumps(host_manifest(host_name, bat), indent=2) + "\n",
     }
     if dry_run:
@@ -436,7 +493,10 @@ def install_into_profile(profile: Path, addon: Path, log, dry_run: bool) -> str:
     legacy = ext / f"{ADDON_ID}.xpi"
     user_js = profile / "user.js"
     old = read_keep_newlines(user_js) if user_js.exists() else ""
-    new = user_js_apply(old, USER_PREFS)
+    try:
+        new = user_js_apply(old, USER_PREFS)
+    except UserJsError as e:
+        raise SystemExit(f"{user_js}: {e}. Fix the Algone marker lines by hand, then run again.")
     current = read_pointer(profile)
     same = current is not None and os.path.normcase(str(current)) == os.path.normcase(str(addon))
     if dry_run:
@@ -463,7 +523,7 @@ def install_into_profile(profile: Path, addon: Path, log, dry_run: bool) -> str:
     if not same:
         ext.mkdir(parents=True, exist_ok=True)
         tmp = profile / (ADDON_ID + ".algone-tmp")
-        tmp.write_text(str(addon) + "\n", encoding="utf-8")
+        tmp.write_text(ascii_path(addon) + "\n", encoding="ascii")
         os.replace(tmp, pointer)
         log(f"pointed {profile.name} at {addon.name}")
         status = "updated"
@@ -503,16 +563,32 @@ def uninstall_from_profile(profile: Path, log, dry_run: bool) -> None:
                     log(f"could not remove {target.name}: {profile.name} is running; close it and run again")
     if user_js.exists():
         old = read_keep_newlines(user_js)
-        new = user_js_remove(old)
+        try:
+            new = user_js_reset(old)
+        except UserJsError as e:
+            raise SystemExit(f"{user_js}: {e}. Fix the Algone marker lines by hand, then run again.")
         if new != old:
             if dry_run:
-                log(f"would remove the managed block from {user_js}")
+                log(f"would put Firefox's defaults back in {user_js}")
             else:
                 write_atomic(user_js, new)
-                log(f"removed the managed block from {profile.name}\\user.js")
+                log(f"put Firefox's defaults back in {profile.name}\\user.js")
 
 
 # ---------------------------------------------------------------- fun profile
+
+
+def _backup(source: sqlite3.Connection, dst: Path) -> None:
+    """Writes a consistent copy of `source` to a short temp path first (SQLite and long paths do not
+    mix well), then moves it into place."""
+    with tempfile.TemporaryDirectory(prefix="algone-db-") as tmp:
+        out = Path(tmp) / "copy.sqlite"
+        dest = sqlite3.connect(out)
+        try:
+            source.backup(dest)
+        finally:
+            dest.close()
+        shutil.copyfile(out, long_path(dst))
 
 
 def backup_sqlite(src: Path, dst: Path) -> None:
@@ -524,27 +600,21 @@ def backup_sqlite(src: Path, dst: Path) -> None:
             # Python's backup() retries forever while the database is locked, so first make sure
             # it can be read at all; a lock makes this raise and we take the copy route below.
             source.execute("select count(*) from sqlite_master").fetchone()
-            dest = sqlite3.connect(dst)
-            with dest:
-                source.backup(dest)
-            dest.close()
+            _backup(source, dst)
         finally:
             source.close()
         return
     except sqlite3.Error:
-        dst.unlink(missing_ok=True)
+        pass
     with tempfile.TemporaryDirectory(prefix="algone-sqlite-") as tmp:
-        copy = Path(tmp) / src.name
+        copy = Path(tmp) / "db.sqlite"
         for suffix in ("", "-wal"):
-            part = src.with_name(src.name + suffix)
-            if part.exists():
-                shutil.copyfile(part, Path(str(copy) + suffix))
+            part = long_path(src) + suffix
+            if os.path.exists(part):
+                shutil.copyfile(part, str(copy) + suffix)
         source = sqlite3.connect(copy)
         try:
-            dest = sqlite3.connect(dst)
-            with dest:
-                source.backup(dest)
-            dest.close()
+            _backup(source, dst)
         finally:
             source.close()
 
@@ -556,6 +626,12 @@ def long_path(p: Path) -> str:
     return text if text.startswith(prefix) else prefix + text
 
 
+def _short(text: str) -> str:
+    """Drops the extended-length prefix that long_path adds."""
+    prefix = "\\\\?\\"
+    return text[len(prefix):] if text.startswith(prefix) else text
+
+
 def copy_tree_tolerant(src: Path, dst: Path) -> int:
     """Copies a folder, skipping files another process has locked. Returns how many were skipped."""
     skipped = 0
@@ -565,11 +641,18 @@ def copy_tree_tolerant(src: Path, dst: Path) -> int:
         out = os.path.normpath(os.path.join(dst_l, rel))
         os.makedirs(out, exist_ok=True)
         for f in files:
-            if f.endswith((".lock", "-journal")) or f == ".parentlock":
+            if f.endswith((".lock", "-journal", "-wal", "-shm")) or f == ".parentlock":
                 continue
             try:
-                shutil.copy2(os.path.join(root, f), os.path.join(out, f))
-            except OSError:
+                if f.endswith(".sqlite"):
+                    # One consistent copy that includes the WAL, not two files copied at different moments.
+                    try:
+                        backup_sqlite(Path(_short(os.path.join(root, f))), Path(_short(os.path.join(out, f))))
+                    except sqlite3.DatabaseError:  # not really SQLite: copy it as it is
+                        shutil.copy2(os.path.join(root, f), os.path.join(out, f))
+                else:
+                    shutil.copy2(os.path.join(root, f), os.path.join(out, f))
+            except (OSError, sqlite3.Error):
                 skipped += 1
     return skipped
 
@@ -665,18 +748,22 @@ def main(argv: list[str] | None = None) -> int:
     def log(msg: str) -> None:
         print(("[dry run] " if args.dry_run else "") + msg, flush=True)
 
-    config_path = args.config or (state_dir() / "personal.json")
+    config_path = Path(os.path.expandvars(str(args.config or (state_dir() / "personal.json")))).resolve()
     cfg = load_config(config_path, args.dry_run, log)
     base = config_path.parent
     host_dir = base / "host"
     xpi_dir = base / "xpi"
     ini = args.profiles_ini or (env_path("APPDATA") / "Mozilla" / "Firefox" / "profiles.ini")
     addon_root = base / "addon"
-    all_profiles = {m: Path(p) for m, p in cfg["profiles"].items() if m in MODES and p}
+    # Pointers and the host manifest must hold absolute paths: Firefox drops a pointer it cannot follow.
+    all_profiles = {m: Path(os.path.expandvars(p)).resolve() for m, p in cfg["profiles"].items() if m in MODES and p}
     missing_cfg = [m for m in modes if m not in all_profiles]
     if missing_cfg:
         raise SystemExit(f"personal.json has no profile path for {', '.join(missing_cfg)}")
     profiles = {m: all_profiles[m] for m in modes}
+    cfg = {**cfg, "profiles": {**cfg["profiles"], **{m: str(p) for m, p in all_profiles.items()}}}
+    if cfg.get("cookie_profile"):
+        cfg["cookie_profile"] = str(Path(os.path.expandvars(cfg["cookie_profile"])).resolve())
 
     if args.uninstall:
         for m, p in profiles.items():

@@ -151,7 +151,8 @@ def _skip(stream: BinaryIO, n: int) -> bool:
 
 
 def encode(message: dict[str, Any]) -> bytes:
-    body = json.dumps(message, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    # ASCII escapes keep any string (even a lone surrogate from a bad mode file) encodable.
+    body = json.dumps(message, ensure_ascii=True, separators=(",", ":")).encode("ascii")
     return struct.pack("<I", len(body)) + body
 
 
