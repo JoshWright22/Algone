@@ -174,7 +174,7 @@ def serve(stdin: BinaryIO, stdout: BinaryIO) -> int:
                 return answered
             try:
                 request = json.loads(body.decode("utf-8"))
-            except (UnicodeDecodeError, ValueError):
+            except (UnicodeDecodeError, ValueError, RecursionError):  # deep nesting: RecursionError
                 reply = {"error": "request is not valid JSON"}
             else:
                 try:

@@ -179,6 +179,13 @@ class ProtocolTests(unittest.TestCase):
         self.assertEqual(replies[0], {"error": "request too large"})
         self.assertTrue(replies[1]["ok"])
 
+    def test_deeply_nested_request_still_replies(self):
+        # json.loads raises RecursionError (not ValueError) on deep nesting; the host must answer.
+        n, replies = self.run_serve(frame(b"[" * 200000) + frame({"t": "ping"}))
+        self.assertEqual(n, 2)
+        self.assertIn("not valid JSON", replies[0]["error"])
+        self.assertTrue(replies[1]["ok"])
+
     def test_unicode_reply(self):
         with mock.patch.object(algone_host, "read_mode", return_value={"mode": "draw", "since": "", "task": "dessin é ✏"}):
             _, replies = self.run_serve(frame({"t": "getMode"}))

@@ -270,6 +270,27 @@ class HostFilesTests(unittest.TestCase):
         self.assertEqual(m["allowed_extensions"], [ID])
         self.assertEqual(m["type"], "stdio")
 
+    def test_host_in_new_non_ascii_folder(self):
+        # The 8.3 fallback needs the folder to exist; the host folder is new on a first install.
+        fake_reg = mock.MagicMock()
+        fake_reg.QueryValueEx.side_effect = OSError
+        with tempfile.TemporaryDirectory() as d:
+            base = Path(d) / "café"
+            base.mkdir()
+            try:
+                install.ascii_path(base)
+            except SystemExit:
+                self.skipTest("8.3 names are off on this volume")
+            host_dir = base / "host"
+            logs = Logs()
+            install.install_host(host_dir, "algone_test_host", logs, True)
+            self.assertFalse(host_dir.exists())
+            with mock.patch.dict(sys.modules, {"winreg": fake_reg}):
+                install.install_host(host_dir, "algone_test_host", logs, False)
+            bat = (host_dir / "algone_test_host.bat").read_text(encoding="ascii")
+            self.assertIn("algone_host.py", bat)
+            self.assertTrue((host_dir / "algone_host.py").is_file())
+
     def test_build_flag_detection(self):
         with mock.patch.object(Path, "read_text", return_value='options: {\n "out-dir": { type: "string" } }'):
             self.assertEqual(install.build_flags_supported(), (False, False))
@@ -337,6 +358,16 @@ class FunProfileTests(unittest.TestCase):
             finally:
                 db.rollback()
                 db.close()
+
+    def test_ensure_keeps_crlf_in_profiles_ini(self):
+        with tempfile.TemporaryDirectory() as d:
+            ini = Path(d) / "profiles.ini"
+            original = ProfilesIniTests.INI.replace("\n", "\r\n").encode("utf-8")
+            ini.write_bytes(original)
+            install.ensure_fun_profile({"profiles": {"fun": str(Path(d) / "fun")}, "cookie_profile": ""}, Logs(), False, ini)
+            data = ini.read_bytes()
+            self.assertTrue(data.startswith(original.rstrip(b"\r\n")))
+            self.assertNotIn(b"\n", data.replace(b"\r\n", b""))
 
     def test_ensure_registers_once_and_never_seeds_over_source(self):
         with tempfile.TemporaryDirectory() as d:
@@ -453,7 +484,23 @@ class PoliciesTest(unittest.TestCase):
     def test_starts_from_nothing_and_removes_cleanly(self):
         on = install.policies_apply("", True)
         self.assertTrue(json.loads(on)["policies"]["ExtensionSettings"][install.ADDON_ID]["private_browsing"])
-        self.assertEqual(json.loads(install.policies_apply(on, False)), {"policies": {}})
+        self.assertEqual(json.loads(install.policies_apply(on, False)), {})
+        other = json.dumps({"policies": {"DisableTelemetry": True}})
+        self.assertEqual(install.policies_apply(other, False), other)
+        extra = json.dumps({"x": 1, "policies": {"ExtensionSettings": {install.ADDON_ID: {"private_browsing": True}}}})
+        self.assertEqual(json.loads(install.policies_apply(extra, False)), {"x": 1, "policies": {}})
+
+    def test_uninstall_without_policies_file_writes_nothing(self):
+        with tempfile.TemporaryDirectory() as d:
+            ff = Path(d) / "firefox.exe"
+            ff.write_text("")
+            lines: list[str] = []
+            install.install_policies(ff, lines.append, False, enable=False)
+            self.assertFalse((Path(d) / "distribution").exists())
+            self.assertEqual(lines, [])
+            install.install_policies(ff, lines.append, False)
+            install.install_policies(ff, lines.append, False, enable=False)
+            self.assertFalse((Path(d) / "distribution" / "policies.json").exists())
 
     def test_writes_next_to_firefox_only_when_changed(self):
         with tempfile.TemporaryDirectory() as d:
