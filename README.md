@@ -97,6 +97,9 @@ npm run test:firefox          # Firefox smoke test
 npm run test:live             # real sites, logged out
 npm run check:logged-in -- --profile <dir>   # your signed-in browser profile
 npm run assets                # store icons, tiles, and screenshots
+# Personal Firefox build that follows the PC's mode (see docs/designs/personal-modes.md)
+node apps/extension/scripts/build.mjs --target firefox --personal --profile-mode money --out-dir <dir>
+node tests/firefox/pcmode.mjs # personal build in Firefox Developer Edition with a test native host (Windows)
 npm run cli                   # build the algone command, then: node packages/cli/dist/algone.mjs help
 ```
 

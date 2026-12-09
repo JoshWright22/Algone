@@ -26,6 +26,8 @@ export function startPcGuard(): void {
   /** Decides the current (or upcoming) address; true when it is refused. */
   const check = (url = location.href): boolean => {
     if (!pc) return false;
+    // Lets browser tests read the mode from a page (extension pages cannot be scripted in Firefox).
+    if (TEST_HOOKS) document.documentElement?.setAttribute("data-algone-pc", `${pc.mode}:${pc.source}`);
     if (!decideUrl(url, pc, MODES).block) {
       hold(false);
       return false;
