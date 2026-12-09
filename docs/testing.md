@@ -96,6 +96,7 @@ Fixed (each with a test in `found.test.ts` that failed first):
 | Leak | Fix |
 |---|---|
 | An unlisted Invidious instance showed its popular feed in Money | `blockLabels` in `modes.json`: hosts named invidious, piped, redlib, libreddit, teddit, nitter, proxitok, poketube, rimgo, safetwitch, twineo (or those words plus a digit or "-") are blocked in Draw and Money, frames too |
+| A feed site through a proxy (www-youtube-com.translate.goog/, a Wayback copy of youtube.com/) showed its feed in Money: Algone's hiding never runs on the proxy host | Strict modes refuse a Translate or Wayback page of a supported feed site and point to the site itself; proxies of other pages stay allowed |
 | Discord Activities (games, Watch Together) load in discordsays.com frames | `discordsays.com` blocked in Draw and Money |
 | Draw sent Google image search to the blocked page when Google showed its captcha (/sorry) | `/sorry/**` allowed on google.com in Draw |
 
