@@ -124,8 +124,8 @@
   ],
   "walls": [],
   "verified": {
-    "date": "2026-11-13",
-    "method": "unverified",
-    "notes": "tests/live passed logged out on Explore and Trending. Marked unverified because the main target is the dashboard. The dashboard feed exists only when signed in and was not seen, so its selectors are unchecked."
+    "date": "2026-12-08",
+    "method": "live-logged-in",
+    "notes": "Checked signed in (Firefox; the Chromium signed-in run was stopped early) on the home dashboard (pull requests and issues stay), the For you feed (now /dashboard-feed), a repository, search and notifications; logged out on Trending and Explore. Not checked: organization dashboards."
   }
 }

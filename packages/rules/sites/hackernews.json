@@ -112,8 +112,8 @@
     "html:not(:has(#hnmain))"
   ],
   "verified": {
-    "date": "2026-11-13",
+    "date": "2026-12-08",
     "method": "live-logged-out",
-    "notes": "tests/live passed on the front page, desktop and phone. Written from a logged-out look at the front page, /newest and a story page. /newest stays visible because it is in time order, not ranked. No tuned block: each story row starts with a vote link, so a picked item could point at it."
+    "notes": "tests/live passed on the front page, /newest and a story page, Firefox and Chromium."
   }
 }

@@ -148,8 +148,8 @@
   ],
   "walls": [],
   "verified": {
-    "date": "2026-11-13",
-    "method": "live-logged-out",
-    "notes": "Explore checked logged out. Logged-in home uses a selector from Escape the Algorithm (MIT)."
+    "date": "2026-12-08",
+    "method": "live-logged-in",
+    "notes": "Checked signed in (Firefox; the Chromium signed-in run was stopped early) on the home feed, a Pin page, search and Explore. The opened Pin sits inside the related grid, so only the other grid items are hidden. Not checked: boards, the Today tab, the mobile site."
   }
 }

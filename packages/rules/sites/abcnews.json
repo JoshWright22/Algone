@@ -162,8 +162,8 @@
   ],
   "walls": [],
   "verified": {
-    "date": "2026-11-13",
+    "date": "2026-12-08",
     "method": "live-logged-out",
-    "notes": "tests/live passed on the home page, desktop and phone. For You was seen logged out but has no live probe. www.abc.net.au/news redirects to the home page. Just In stays visible because it is in time order."
+    "notes": "tests/live passed on the home page and an article page (Top Stories beside it hidden; Just In and related stories stay), Firefox and Chromium. For You has no live probe."
   }
 }

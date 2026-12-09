@@ -124,8 +124,8 @@
     "/rss"
   ],
   "verified": {
-    "date": "2026-11-13",
+    "date": "2026-12-08",
     "method": "live-logged-out",
-    "notes": "Discover feed checked logged out. The Following tab exists only when logged in."
+    "notes": "Checked logged out on Discover, a post page (trending sidebar), a profile (Suggested for you) and search. Not signed in, so the Following tab and the signed-in sidebar were not seen."
   }
 }

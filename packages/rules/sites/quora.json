@@ -77,8 +77,8 @@
     "html:not(:has(#root))"
   ],
   "verified": {
-    "date": "2026-11-13",
+    "date": "2026-12-08",
     "method": "unverified",
-    "notes": "tests/live passed logged out on a question page on a phone (related questions); desktop gets a Cloudflare check, so it is inconclusive. The home feed needs a login and was not seen, so its selectors are unchecked."
+    "notes": "tests/live passed logged out on a question page (related questions, phone layout). The home feed needs a login and was not seen."
   }
 }

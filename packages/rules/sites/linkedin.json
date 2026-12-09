@@ -228,8 +228,8 @@
     "a[href*=\"/login\"]"
   ],
   "verified": {
-    "date": "2026-10-31",
-    "method": "unverified",
-    "notes": "Redirects to login when logged out. Selectors read from LinkOff (MIT), its feed selector dated 2026. Needs the logged-in check."
+    "date": "2026-12-08",
+    "method": "live-logged-in",
+    "notes": "Checked signed in (Firefox, muted, uBlock Origin; the Chromium signed-in run was stopped early) on the feed, My Network, a profile, search, jobs and messaging. The 2026-12 layout: posts are hidden one by one so the post box stays; News, puzzles, Premium, People you may know and profile suggestions are hidden. Logged out every page is a login wall. Not checked: the following feed, group and company pages, notifications."
   }
 }

@@ -75,8 +75,8 @@
     "#challenge-form"
   ],
   "verified": {
-    "date": "2026-11-13",
+    "date": "2026-12-08",
     "method": "unverified",
-    "notes": "tests/live passed logged out on a topic page on a phone; desktop gets a Cloudflare check, so it is inconclusive. The For You home feed needs a login and was not seen; it is assumed to use the same post-preview cards as author pages. Story-page recommendations are not covered. Publications on their own domains are not covered."
+    "notes": "Logged out, Firefox reached a topic page and a story page (no recommendations shown logged out); Chromium gets HTTP 403. The For You home feed needs a login and was not seen."
   }
 }
