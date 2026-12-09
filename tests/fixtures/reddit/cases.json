@@ -17,6 +17,37 @@
         "#communities-section",
         "aside[aria-label=\"Community information\"]"
       ]
+    },
+    {
+      "name": "old Reddit front page",
+      "url": "https://old.reddit.com/",
+      "fixture": "old-front",
+      "hidden": [
+        "#siteTable",
+        "#sr-header-area a[href$=\"/r/popular/\"]",
+        "#sr-header-area a[href$=\"/r/all/\"]"
+      ],
+      "visible": [
+        "#search input[name=\"q\"]",
+        "#sr-header-area a[href$=\"/r/example/\"]"
+      ]
+    },
+    {
+      "name": "old Reddit r/popular",
+      "url": "https://old.reddit.com/r/popular/",
+      "fixture": "old-front",
+      "hidden": [
+        "#siteTable"
+      ]
+    },
+    {
+      "name": "old Reddit subreddit keeps its posts",
+      "url": "https://old.reddit.com/r/example/",
+      "fixture": "old-sub",
+      "visible": [
+        "#siteTable .thing",
+        "#search input[name=\"q\"]"
+      ]
     }
   ]
 }

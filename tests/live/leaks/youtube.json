@@ -95,7 +95,7 @@
       ]
     },
     {
-      "path": "/@Blender",
+      "path": "/@MrBeast",
       "scroll": true,
       "hidden": [
         {
@@ -218,6 +218,24 @@
         {
           "label": "Mobile player",
           "selector": "#player-container-id, ytm-player"
+        }
+      ]
+    },
+    {
+      "host": "m.youtube.com",
+      "path": "/results?search_query=minecraft",
+      "viewport": "mobile",
+      "scroll": true,
+      "hidden": [
+        {
+          "label": "Shorts in mobile search",
+          "selector": "ytm-search a[href^=\"/shorts/\"], ytm-section-list-renderer a[href^=\"/shorts/\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "mobile search results",
+          "selector": "ytm-video-with-context-renderer"
         }
       ]
     }

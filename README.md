@@ -96,6 +96,7 @@ npm run test:e2e              # Chromium tests, needs the test build
 npm run test:firefox          # Firefox smoke test
 npm run test:live             # real sites, logged out
 npm run check:logged-in -- --profile <dir>   # your signed-in browser profile
+node tests/firefox/live.mjs --signed-in --sites youtube,reddit   # Firefox, cookies copied from your profile
 npm run assets                # store icons, tiles, and screenshots
 npm run cli                   # build the algone command, then: node packages/cli/dist/algone.mjs help
 ```
