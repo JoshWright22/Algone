@@ -180,7 +180,7 @@ export function csvLine(r, now = new Date()) {
   const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
   const time = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
   const list = (l) => (l ?? []).join(";");
-  const clean = (s) => String(s ?? "").replace(/[^A-Za-z0-9 ;:=._/()+-]/g, " ").replace(/\s+/g, " ").trim().slice(0, 300);
+  const clean = (s) => String(s ?? "").replace(/[^A-Za-z0-9 ;:=._/()+%-]/g, " ").replace(/\s+/g, " ").trim().slice(0, 300);
   const cell = (v) => {
     const s = String(v ?? "");
     return /[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
