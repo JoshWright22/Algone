@@ -1,5 +1,5 @@
 {
-  "$comment": "PC modes. Draw: drawing references only. Money: work, docs, GitHub, YouTube search and watch, Reddit threads; fun sites blocked. Fun: every site, feeds off. Host patterns match the host and its subdomains. Path patterns: '*' is one path segment, '**' is any rest (also none). The first matching host in 'paths' decides that host's pages.",
+  "$comment": "PC modes. Draw: drawing references only. Money: work, docs, GitHub, YouTube search and watch, Reddit threads; fun sites, alternative front ends and translate proxies blocked. Fun: every site, feeds off. Host patterns match the host and its subdomains. Path patterns: '*' is one path segment, '**' is any rest (also none). The longest matching host in 'paths' decides that host's pages. Patterns with '?key=glob' only match once pcMode.ts reads the query (see the adversarial tests).",
   "modes": {
     "draw": {
       "label": "Draw",
@@ -8,17 +8,31 @@
       "allow": [
         "line-of-action.com", "quickposes.com", "posemaniacs.com", "sketchdaily.net", "drawabox.com",
         "proko.com", "unsplash.com", "pexels.com", "commons.wikimedia.org", "upload.wikimedia.org",
-        "wikipedia.org", "sketchfab.com", "krita.org", "artstation.com", "pinterest.com", "google.com",
-        "duckduckgo.com", "bing.com", "discord.com", "accounts.google.com", "bitwarden.com", "localhost",
-        "127.0.0.1"
+        "wikipedia.org", "sketchfab.com", "krita.org", "artstation.com", "pinterest.com", "pin.it", "pinimg.com",
+        "google.com", "duckduckgo.com", "bing.com", "discord.com", "accounts.google.com", "bitwarden.com",
+        "localhost", "127.0.0.1"
       ],
       "block": [],
       "paths": {
         "artstation.com": { "default": "block", "allow": ["/artwork/**", "/search/**", "/search", "/*/albums/**", "/*"] },
-        "pinterest.com": { "default": "block", "allow": ["/search/**", "/pin/**", "/login/**", "/*/*"] },
-        "google.com": { "default": "block", "allow": ["/search", "/imgres", "/url", "/images"] },
+        "cdna.artstation.com": { "default": "allow" },
+        "cdnb.artstation.com": { "default": "allow" },
+        "pinterest.com": {
+          "default": "block",
+          "allow": ["/search/**", "/pin/**", "/login/**", "/*/*"],
+          "block": ["/today/**", "/ideas/**", "/explore/**", "/videos/**", "/news_hub/**", "/shopping/**"]
+        },
+        "google.com": { "default": "block", "allow": ["/search", "/imgres", "/url", "/images", "/imghp"] },
+        "news.google.com": { "default": "block" },
         "accounts.google.com": { "default": "allow" },
-        "discord.com": { "default": "allow", "block": ["/discovery/**", "/discovery", "/store/**", "/store", "/shop/**", "/shop", "/quest-home", "/nitro"] }
+        "bing.com": { "default": "block", "allow": ["/search", "/images/**", "/ck/a", "/visualsearch/**"] },
+        "discord.com": {
+          "default": "allow",
+          "block": [
+            "/discovery/**", "/guild-discovery/**", "/servers/**", "/store/**", "/shop/**", "/quest-home/**",
+            "/quests/**", "/nitro/**", "/activities/**"
+          ]
+        }
       }
     },
     "money": {
@@ -31,36 +45,95 @@
         "threads.net", "threads.com", "netflix.com", "hulu.com", "crunchyroll.com", "9gag.com", "primevideo.com",
         "disneyplus.com", "max.com", "store.steampowered.com", "steamcommunity.com", "tumblr.com", "imgur.com",
         "bsky.app", "rumble.com", "dailymotion.com", "chess.com", "lichess.org", "poki.com",
-        "crazygames.com", "itch.io", "coolmathgames.com"
+        "crazygames.com", "itch.io", "coolmathgames.com",
+        "youtubekids.com", "tv.youtube.com", "news.google.com", "msn.com", "redditmedia.com",
+        "pinterest.co.uk", "pinterest.ca", "pinterest.com.au", "pinterest.de", "pinterest.fr", "pinterest.es",
+        "pinterest.it", "pinterest.jp", "pinterest.com.mx", "pinterest.nz", "pinterest.ie", "pinterest.ph",
+        "pinterest.pt", "pinterest.ch", "pinterest.at", "pinterest.se", "pinterest.dk", "pinterest.cl", "pinterest.co.kr",
+        "translate.goog", "farside.link",
+        "yewtu.be", "invidious.io", "invidious.nerdvpn.de", "inv.nadeko.net", "invidious.jing.rocks",
+        "invidious.privacyredirect.com", "invidious.f5.si", "iv.ggtyler.dev", "inv.tux.pizza", "vid.puffyan.us",
+        "yt.artemislena.eu", "poketube.fun", "piped.video", "piped.kavin.rocks", "piped.private.coffee",
+        "piped.adminforge.de", "piped.yt",
+        "safereddit.com", "redlib.catsarch.com", "redlib.perennialte.ch", "redlib.tux.pizza", "redlib.nadeko.net",
+        "redlib.privacyredirect.com", "l.opnxng.com", "libreddit.kavin.rocks", "libreddit.spike.codes",
+        "teddit.net", "rdx.overdevs.com",
+        "nitter.net", "nitter.poast.org", "nitter.privacydev.net", "xcancel.com", "twiiit.com", "sotwe.com",
+        "twstalker.com", "fxtwitter.com", "vxtwitter.com", "fixupx.com", "fixvx.com",
+        "proxitok.pabloferreiro.es", "proxitok.pussthecat.org", "proxitok.privacyredirect.com", "tok.habedieeh.re",
+        "urlebird.com", "picuki.com", "imginn.com", "dumpor.com", "greatfon.com",
+        "hckrnews.com", "hackerweb.app", "hn.premii.com"
       ],
       "paths": {
         "youtube.com": {
           "default": "block",
           "allow": [
-            "/", "/results", "/watch", "/playlist", "/embed/**", "/@*", "/@*/videos", "/@*/streams", "/@*/playlists",
-            "/@*/search", "/channel/**", "/c/**", "/feed/subscriptions", "/feed/history", "/feed/playlists",
-            "/feed/library", "/feed/you", "/account/**", "/account", "/signin", "/redirect", "/live/*", "/logout",
-            "/premium", "/paid_memberships", "/t/**", "/howyoutubeworks/**"
-          ]
+            "/", "/results", "/watch", "/playlist", "/embed/**", "/live/*", "/clip/*", "/post/*", "/attribution_link",
+            "/redirect", "/upload",
+            "/@*", "/@*/featured", "/@*/videos", "/@*/streams", "/@*/playlists", "/@*/search", "/@*/community",
+            "/@*/posts", "/@*/podcasts", "/@*/releases", "/@*/courses", "/@*/about", "/@*/live",
+            "/channel/*", "/channel/*/featured", "/channel/*/videos", "/channel/*/streams", "/channel/*/playlists",
+            "/channel/*/search", "/channel/*/community", "/channel/*/posts", "/channel/*/podcasts",
+            "/channel/*/releases", "/channel/*/courses", "/channel/*/about", "/channel/*/live",
+            "/c/*", "/c/*/featured", "/c/*/videos", "/c/*/streams", "/c/*/playlists", "/c/*/search", "/c/*/community",
+            "/c/*/posts", "/c/*/about", "/c/*/live",
+            "/user/*", "/user/*/featured", "/user/*/videos", "/user/*/streams", "/user/*/playlists", "/user/*/search",
+            "/user/*/community", "/user/*/posts", "/user/*/about", "/user/*/live",
+            "/feed/subscriptions", "/feed/channels", "/feed/history", "/feed/playlists", "/feed/library", "/feed/you",
+            "/account/**", "/signin", "/logout", "/premium", "/paid_memberships", "/t/**", "/howyoutubeworks/**"
+          ],
+          "block": ["/watch?list=RD*", "/playlist?list=RD*"]
         },
+        "music.youtube.com": {
+          "default": "block",
+          "allow": [
+            "/search", "/watch", "/playlist", "/channel/*", "/library/**", "/browse/MPREb*", "/browse/VL*",
+            "/browse/UC*", "/browse/FEmusic_library*", "/browse/FEmusic_liked*", "/browse/FEmusic_history"
+          ],
+          "block": ["/watch?list=RD*", "/playlist?list=RD*"]
+        },
+        "studio.youtube.com": { "default": "allow" },
+        "accounts.youtube.com": { "default": "allow" },
+        "consent.youtube.com": { "default": "allow" },
+        "youtube-nocookie.com": { "default": "block", "allow": ["/embed/**"] },
         "youtu.be": { "default": "allow" },
         "reddit.com": {
           "default": "block",
           "allow": [
-            "/r/*/comments/**", "/comments/**", "/r/*/s/*", "/search", "/search/**", "/r/*/search", "/r/*/search/**",
-            "/r/*/wiki/**", "/r/*/wiki", "/r/*/about", "/r/*/about/**", "/message/**", "/chat/**", "/chat",
-            "/settings/**", "/settings", "/login", "/login/**", "/register", "/account/**", "/media", "/gallery/*",
-            "/prefs/**", "/notifications", "/password", "/verification/**", "/submit", "/r/*/submit", "/svc/**"
+            "/r/*/comments/*/**", "/comments/*/**", "/r/*/s/*", "/r/*/duplicates/*/**", "/search/**",
+            "/r/*/search/**", "/answers/**", "/r/*/wiki/**", "/r/*/about/**", "/message/**", "/chat/**",
+            "/settings/**", "/login/**", "/register", "/account/**", "/media", "/gallery/*", "/prefs/**",
+            "/notifications", "/password", "/verification/**", "/submit", "/r/*/submit", "/user/*/submit", "/svc/**",
+            "/user/me/**", "/u/me/**", "/user/*/saved/**"
           ]
         },
+        "chat.reddit.com": { "default": "allow" },
+        "out.reddit.com": { "default": "allow" },
         "redd.it": { "default": "allow" },
         "news.ycombinator.com": {
           "default": "block",
-          "allow": ["/item", "/user", "/login", "/reply", "/submit", "/from", "/hnsearch"]
+          "allow": [
+            "/item", "/user", "/threads", "/login", "/logout", "/x", "/reply", "/comment", "/edit", "/delete-confirm",
+            "/xdelete", "/vote", "/fave", "/favorites", "/upvoted", "/hide", "/flag", "/submit", "/submitlink", "/r",
+            "/changepw", "/forgot", "/hnsearch"
+          ]
         },
-        "discord.com": { "default": "allow", "block": ["/discovery/**", "/discovery", "/store/**", "/store", "/shop/**", "/shop", "/quest-home", "/nitro"] },
+        "discord.com": {
+          "default": "allow",
+          "block": [
+            "/discovery/**", "/guild-discovery/**", "/servers/**", "/store/**", "/shop/**", "/quest-home/**",
+            "/quests/**", "/nitro/**", "/activities/**"
+          ]
+        },
         "pinterest.com": { "default": "block", "allow": ["/search/**", "/pin/**", "/login/**"] },
-        "linkedin.com": { "default": "allow", "block": ["/feed", "/feed/**"] }
+        "linkedin.com": {
+          "default": "allow",
+          "block": ["/", "/feed/**", "/mynetwork", "/mynetwork/grow/**", "/mynetwork/catch-up/**", "/mynetwork/discovery-see-all/**"]
+        },
+        "github.com": { "default": "allow", "block": ["/trending/**", "/explore/**"] },
+        "l.facebook.com": { "default": "allow" },
+        "lm.facebook.com": { "default": "allow" },
+        "l.instagram.com": { "default": "allow" }
       }
     },
     "fun": {
