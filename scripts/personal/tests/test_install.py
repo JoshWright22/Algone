@@ -270,6 +270,27 @@ class HostFilesTests(unittest.TestCase):
         self.assertEqual(m["allowed_extensions"], [ID])
         self.assertEqual(m["type"], "stdio")
 
+    def test_host_in_new_non_ascii_folder(self):
+        # The 8.3 fallback needs the folder to exist; the host folder is new on a first install.
+        fake_reg = mock.MagicMock()
+        fake_reg.QueryValueEx.side_effect = OSError
+        with tempfile.TemporaryDirectory() as d:
+            base = Path(d) / "café"
+            base.mkdir()
+            try:
+                install.ascii_path(base)
+            except SystemExit:
+                self.skipTest("8.3 names are off on this volume")
+            host_dir = base / "host"
+            logs = Logs()
+            install.install_host(host_dir, "algone_test_host", logs, True)
+            self.assertFalse(host_dir.exists())
+            with mock.patch.dict(sys.modules, {"winreg": fake_reg}):
+                install.install_host(host_dir, "algone_test_host", logs, False)
+            bat = (host_dir / "algone_test_host.bat").read_text(encoding="ascii")
+            self.assertIn("algone_host.py", bat)
+            self.assertTrue((host_dir / "algone_host.py").is_file())
+
     def test_build_flag_detection(self):
         with mock.patch.object(Path, "read_text", return_value='options: {\n "out-dir": { type: "string" } }'):
             self.assertEqual(install.build_flags_supported(), (False, False))

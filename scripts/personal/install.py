@@ -383,14 +383,15 @@ def install_host(host_dir: Path, host_name: str, log, dry_run: bool) -> None:
     script = host_dir / "algone_host.py"
     bat = host_dir / f"{host_name}.bat"
     manifest = host_dir / f"{host_name}.json"
+    if dry_run:
+        log(f"would copy the native host to {host_dir} and register HKCU\\{REG_BASE}\\{host_name}")
+        return
+    # The folder must exist before ascii_path: an 8.3 short name exists only for an existing path.
+    host_dir.mkdir(parents=True, exist_ok=True)
     files = {
         bat: host_bat(ascii_path(sys.executable), Path(ascii_path(host_dir)) / script.name),
         manifest: json.dumps(host_manifest(host_name, bat), indent=2) + "\n",
     }
-    if dry_run:
-        log(f"would copy the native host to {host_dir} and register HKCU\\{REG_BASE}\\{host_name}")
-        return
-    host_dir.mkdir(parents=True, exist_ok=True)
     if not same_file(src, script):
         shutil.copyfile(src, script)
         log(f"copied {script.name}")
