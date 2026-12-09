@@ -1,5 +1,5 @@
 {
-  "$comment": "PC modes (Josh 12/08). Draw: drawing references only. Money: work, docs, GitHub, YouTube search and watch, Reddit threads; fun sites blocked. Fun: every site, feeds off. Host patterns match the host and its subdomains. Path patterns: '*' is one path segment, '**' is any rest (also none). The first matching host in 'paths' decides that host's pages.",
+  "$comment": "PC modes. Draw: drawing references only. Money: work, docs, GitHub, YouTube search and watch, Reddit threads; fun sites blocked. Fun: every site, feeds off. Host patterns match the host and its subdomains. Path patterns: '*' is one path segment, '**' is any rest (also none). The first matching host in 'paths' decides that host's pages.",
   "modes": {
     "draw": {
       "label": "Draw",

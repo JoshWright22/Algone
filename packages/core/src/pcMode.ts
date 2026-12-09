@@ -3,7 +3,7 @@ import { defaultSite } from "./defaults";
 import type { Runtime, Settings } from "./types";
 
 /**
- * PC modes (Josh 12/08): one workspace per goal. The PC's mode switch writes the current mode
+ * PC modes: one workspace per goal. The PC's mode switch writes the current mode
  * to a file; a native messaging host hands it to Algone, which then blocks pages the mode has
  * no use for and keeps every feed off. Personal builds only.
  */
