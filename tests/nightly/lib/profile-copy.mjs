@@ -124,6 +124,10 @@ export async function copySignedInProfile(profile, sites) {
       'user_pref("app.update.auto", false);',
       'user_pref("browser.sessionstore.resume_from_crash", false);',
       'user_pref("signon.rememberSignons", false);',
+      // Silent, always: no test page may play sound.
+      'user_pref("media.volume_scale", "0.0");',
+      'user_pref("media.autoplay.default", 5);',
+      'user_pref("media.autoplay.blocking_policy", 2);',
       "",
     ].join("\n"));
     return { dir, cookies, origins: origins.length, remove };

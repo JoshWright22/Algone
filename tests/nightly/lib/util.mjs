@@ -3,7 +3,8 @@
 import { homedir, userInfo } from "node:os";
 
 /**
- * Normalizes tests/live/run.mjs results.json into
+ * Normalizes tests/live/run.mjs results.json (sites.<id>.probes[]) or tests/firefox/live.mjs
+ * JSON (sites.<id>.pages[] with reasons[]) into
  *   { siteId: { outcome, failures: [{ element, kind, path, viewport, text }] } }
  * kind is "missing" (no selector matches), "visible" (not hidden), "protected" (protected UI
  * hidden) or "other".
@@ -13,9 +14,11 @@ export function parseChromiumResults(summary, sites) {
   for (const [id, v] of Object.entries(summary?.sites ?? {})) {
     const site = sites.find((s) => s.id === id);
     const failures = [];
-    for (const p of v.probes ?? []) {
+    for (const p of v.probes ?? v.pages ?? []) {
       if (p.outcome !== "broken") continue;
-      for (const part of String(p.reason ?? "").split(/;\s*/).filter(Boolean)) failures.push({ ...classify(part, site), path: p.path, viewport: p.viewport ?? "desktop", text: part });
+      const parts = Array.isArray(p.reasons) ? p.reasons : String(p.reason ?? "").split(/;\s*/);
+      // Notes such as "Search: not on the page" ride along with real failures; skip them.
+      for (const part of parts.filter((x) => x && !/: not on the page$/.test(x))) failures.push({ ...classify(part, site), path: p.path, viewport: p.viewport ?? "desktop", text: part });
       for (const m of p.missing ?? []) failures.push({ element: m, kind: "missing", path: p.path, viewport: p.viewport ?? "desktop", text: `${m}: missing` });
     }
     out[id] = { outcome: v.outcome, failures: dedupe(failures) };

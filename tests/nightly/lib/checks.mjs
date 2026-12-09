@@ -5,6 +5,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { chromiumSession } from "./browser.mjs";
+import { liveChecksAreSafe } from "./adblock.mjs";
 import { parseChromiumResults, parseFirefoxOutput } from "./util.mjs";
 
 /** Kills a child and everything it started (browsers included), and nothing else. */
@@ -61,6 +62,8 @@ export const buildTest = () => sh(process.execPath, ["apps/extension/scripts/bui
 
 /** Chromium live check (tests/live/run.mjs), logged out. */
 export async function chromiumLive(sites, { only = null, out = "test-results/nightly/live" } = {}) {
+  const safe = liveChecksAreSafe();
+  if (!safe.ok) return { results: null, error: `chromium live check refused: ${safe.why}` };
   rmSync(out, { recursive: true, force: true });
   const args = ["tests/live/run.mjs", "--out", out];
   if (only) args.push("--site", only);
@@ -72,11 +75,15 @@ export async function chromiumLive(sites, { only = null, out = "test-results/nig
 
 /** Firefox live check (tests/firefox/live.mjs), logged out. */
 export async function firefoxLive(sites, { only = null, firefox = null } = {}) {
-  const args = ["tests/firefox/live.mjs"];
+  const safe = liveChecksAreSafe();
+  if (!safe.ok) return { results: null, error: `firefox live check refused: ${safe.why}` };
+  const out = "test-results/nightly/firefox-live.json";
+  rmSync(out, { force: true });
+  const args = ["tests/firefox/live.mjs", "--out", out];
   if (only) args.push("--site", only);
   const r = await sh(process.execPath, args, { timeoutMin: 40, env: firefox ? { FIREFOX_BIN: firefox } : {} });
-  // Prefer a JSON file if the check writes one; otherwise read its lines.
-  for (const f of ["test-results/firefox-live/results.json", "test-results/firefox/results.json"]) {
+  // Prefer the JSON file; otherwise read its lines.
+  for (const f of [out]) {
     if (!existsSync(f)) continue;
     try {
       const j = JSON.parse(readFileSync(f, "utf8"));

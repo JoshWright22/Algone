@@ -39,6 +39,13 @@ describe("check parsers", () => {
     expect(r.x.outcome).toBe("pass");
   });
 
+  it("reads the JSON of tests/firefox/live (pages with reasons)", () => {
+    const r = parseChromiumResults({ sites: { youtube: { outcome: "broken", pages: [
+      { path: "/", viewport: "desktop", outcome: "broken", reasons: ["home: no selector matches", "Subscriptions link: not on the page", "leak: Shorts (2 visible, in main)"] },
+    ] } } }, sites);
+    expect(r.youtube.failures.map((f) => f.kind)).toEqual(["missing", "other"]);
+  });
+
   it("merges sources, broken first", () => {
     const m = mergeOutcomes(["chromium", { youtube: { outcome: "pass", failures: [] } }], ["firefox", { youtube: { outcome: "broken", failures: [{ kind: "visible" }] } }], ["signed-in", null]);
     expect(m.youtube.outcome).toBe("broken");
@@ -119,5 +126,46 @@ describe("agent brief and log", () => {
     expect(d).toContain("youtube.com");
     expect(d).toContain("reddit.com");
     expect(d.some((x) => x.includes("google"))).toBe(sites.some((s) => (s.auxHosts ?? []).some((h) => h.includes("google"))));
+  });
+});
+
+describe("silent, ad-blocked browsers only", () => {
+  it("refuses Firefox without uBlock Origin", async () => {
+    const { mkdtempSync, rmSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const { ublockXpi } = await import("./lib/adblock.mjs");
+    const dir = mkdtempSync(join(tmpdir(), "algone-test-"));
+    const saved = [process.env.LOCALAPPDATA, process.env.UBLOCK_XPI];
+    process.env.LOCALAPPDATA = dir;
+    delete process.env.UBLOCK_XPI;
+    try {
+      expect(() => ublockXpi({})).toThrow(/uBlock Origin/);
+    } finally {
+      process.env.LOCALAPPDATA = saved[0];
+      if (saved[1]) process.env.UBLOCK_XPI = saved[1];
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("runs the live checks only through a muted launcher with uBlock Origin", async () => {
+    const { mkdirSync, mkdtempSync, rmSync, writeFileSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const { liveChecksAreSafe } = await import("./lib/adblock.mjs");
+    const dir = mkdtempSync(join(tmpdir(), "algone-test-"));
+    try {
+      mkdirSync(join(dir, "tests/live"), { recursive: true });
+      mkdirSync(join(dir, "tests/firefox"), { recursive: true });
+      writeFileSync(join(dir, "tests/live/run.mjs"), 'import { x } from "./browsers.mjs";');
+      writeFileSync(join(dir, "tests/firefox/live.mjs"), "plain");
+      expect(liveChecksAreSafe(dir).ok).toBe(false);
+      writeFileSync(join(dir, "tests/live/browsers.mjs"), 'const a = ["--mute-audio"]; const b = { "media.volume_scale": "0.0" }; // uBlock');
+      expect(liveChecksAreSafe(dir).ok).toBe(false);
+      writeFileSync(join(dir, "tests/firefox/live.mjs"), 'import { y } from "../live/browsers.mjs";');
+      expect(liveChecksAreSafe(dir).ok).toBe(true);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

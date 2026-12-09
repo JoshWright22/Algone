@@ -1,32 +1,37 @@
-// Browser sessions for the nightly: a plain Chromium page (logged out) or Firefox on a temporary
-// copy of a signed-in profile. Both expose the same small interface:
+// Browser sessions for the nightly: Chromium (logged out) or Firefox on a temporary copy of a
+// signed-in profile. Always muted and with uBlock Origin (see adblock.mjs). Both expose:
 //   open(url), run(name, arg), snapshot(loggedIn), setContent(html), close()
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { chromium, devices } from "playwright";
+import { MUTED_ARGS, MUTED_PREFS, ublockChromiumDir, ublockXpi } from "./adblock.mjs";
 import { KEEP_ATTRS, snapshotInPage } from "../../live/sanitize.mjs";
 import { script } from "./inpage.mjs";
 
 const WAIT_MS = Number(process.env.ALGONE_NIGHTLY_WAIT ?? 5000);
 
-export async function chromiumSession({ viewport = "desktop", extension = null, headless = true } = {}) {
+/**
+ * Chromium, muted, with uBlock Origin Lite (and Algone when `extension` is given). `offline`
+ * blocks every network request instead, for saved fixture pages: nothing can load, so nothing
+ * can play, and no ad blocker is needed.
+ */
+export async function chromiumSession({ viewport = "desktop", extension = null, headless = true, offline = false } = {}) {
   const device = viewport === "mobile" ? devices["iPhone 15"] : { viewport: { width: 1366, height: 900 } };
-  let browser;
-  let context;
-  if (extension) {
-    const { mkdtempSync } = await import("node:fs");
-    const { tmpdir } = await import("node:os");
-    const { join } = await import("node:path");
-    context = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), "algone-nightly-")), {
-      channel: "chromium",
-      headless,
-      ...device,
-      locale: "en-US",
-      args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
-    });
-  } else {
-    browser = await chromium.launch({ headless });
-    context = await browser.newContext({ ...device, locale: "en-US" });
-  }
+  const exts = offline ? [] : [await ublockChromiumDir(), ...(extension ? [extension] : [])];
+  if (!offline && !exts.length) throw new Error("refusing to start Chromium without uBlock Origin");
+  const userDir = mkdtempSync(join(tmpdir(), "algone-nightly-"));
+  const context = await chromium.launchPersistentContext(userDir, {
+    channel: "chromium",
+    headless,
+    ...device,
+    locale: "en-US",
+    args: [...MUTED_ARGS, ...(exts.length ? [`--disable-extensions-except=${exts.join(",")}`, `--load-extension=${exts.join(",")}`] : [])],
+  });
+  if (offline) await context.route("**/*", (route) => (route.request().url().startsWith("data:") ? route.continue() : route.abort()));
+  else await new Promise((r) => setTimeout(r, 2000)); // let the ad blocker load its lists
   const page = await context.newPage();
+  for (const p of context.pages()) if (p !== page) await p.close().catch(() => {});
   const run = async (name, arg) => {
     const src = `(() => { ${script(name, JSON.stringify(arg))} })()`;
     try {
@@ -57,13 +62,17 @@ export async function chromiumSession({ viewport = "desktop", extension = null, 
     snapshot: (loggedIn) => page.evaluate(snapshotInPage, { keep: KEEP_ATTRS, loggedIn }),
     async close() {
       await context.close().catch(() => {});
-      await browser?.close().catch(() => {});
+      rmSync(userDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
     },
   };
 }
 
-/** Firefox via geckodriver. `profileDir` is used in place (it must be a throwaway copy). */
+/**
+ * Firefox via geckodriver, muted, with uBlock Origin (refused without it). `profileDir` is used
+ * in place, so it must be a throwaway copy.
+ */
 export async function firefoxSession({ profileDir = null, addon = null, binary = null, headless = true } = {}) {
+  const ubo = ublockXpi();
   const { Builder } = await import("selenium-webdriver");
   const firefox = (await import("selenium-webdriver/firefox.js")).default;
   const options = new firefox.Options().windowSize({ width: 1366, height: 900 });
@@ -75,10 +84,23 @@ export async function firefoxSession({ profileDir = null, addon = null, binary =
   options.setPreference("datareporting.policy.dataSubmissionEnabled", false);
   options.setPreference("app.update.auto", false);
   options.setPreference("app.update.enabled", false);
+  for (const [k, v] of Object.entries(MUTED_PREFS)) options.setPreference(k, v);
   const driver = await new Builder().forBrowser("firefox").setFirefoxOptions(options).build();
-  if (addon) {
-    await driver.installAddon(addon, true);
-    await driver.sleep(1500);
+  try {
+    const main = await driver.getWindowHandle();
+    await driver.installAddon(ubo, true);
+    if (addon) await driver.installAddon(addon, true);
+    // uBlock Origin compiles its filter lists on first start.
+    await driver.sleep(5000);
+    for (const handle of await driver.getAllWindowHandles()) {
+      if (handle === main) continue;
+      await driver.switchTo().window(handle);
+      await driver.close();
+    }
+    await driver.switchTo().window(main);
+  } catch (e) {
+    await driver.quit().catch(() => {});
+    throw e;
   }
   const run = (name, arg) => driver.executeScript(script(name, "arguments[0]"), arg);
   return {

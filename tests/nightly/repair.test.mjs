@@ -101,7 +101,7 @@ describe("scorer", () => {
 describe("repair against fixture pages", () => {
   let s;
   beforeAll(async () => {
-    s = await chromiumSession();
+    s = await chromiumSession({ offline: true });
   }, 60_000);
   afterAll(async () => {
     await s?.close();
