@@ -9,7 +9,7 @@
 // copy of the money profile's uBlock XPI installed as a temporary add-on).
 //
 // Output that could carry signed-in details (page addresses, titles) is never printed; callers
-// print only path names and pass/fail. JSON results go to test-results/ (git-ignored).
+// print only path names and pass/fail. JSON results go to local-snapshots/e2e-modes/ (git-ignored; Playwright empties test-results/).
 import { execFileSync, spawnSync } from "node:child_process";
 import {
   chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync,
@@ -270,8 +270,8 @@ export function results(name) {
     console.log(`note ${label}${detail ? `  (${detail})` : ""}`);
   };
   const save = (extra = {}) => {
-    mkdirSync("test-results/e2e-modes", { recursive: true });
-    writeFileSync(join("test-results/e2e-modes", `${name}.json`), JSON.stringify({ at: new Date().toISOString(), lines, ...extra }, null, 2));
+    mkdirSync("local-snapshots/e2e-modes", { recursive: true });
+    writeFileSync(join("local-snapshots/e2e-modes", `${name}.json`), JSON.stringify({ at: new Date().toISOString(), lines, ...extra }, null, 2));
   };
   return { check, note, save, failed: () => failed, lines };
 }

@@ -10,7 +10,7 @@
 //
 // Read and navigate only: nothing is posted, followed, liked, joined or changed. Prints path names and
 // pass/fail only; never addresses with ids, titles, names or page text. The table goes to
-// test-results/e2e-modes/persite.json (git-ignored). --keep leaves the workspace for --reuse.
+// local-snapshots/e2e-modes/persite.json (git-ignored). --keep leaves the workspace for --reuse.
 import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -446,6 +446,24 @@ const SITES = {
       await ctx.gone("explore", ["exploreNav", "trends"], { allowMissing: true });
       await ctx.works("search", ['[data-testid="SearchBox_Search_Input"]']);
       await ctx.works("messages", ['a[data-testid="AppTabBar_DirectMessage_Link"]']);
+      // Which tabs does Algone click? Trace script clicks while leaving /home and coming back in the app.
+      await d.executeScript(`
+        window.__algoneTabClicks = [];
+        document.addEventListener("click", (e) => {
+          const t = e.target.closest && e.target.closest('[role="tab"]');
+          if (t && !e.isTrusted) window.__algoneTabClicks.push([...document.querySelectorAll(arguments[0])].indexOf(t));
+        }, true);`, TABS);
+      await d.executeScript(`document.querySelector('a[data-testid="AppTabBar_Explore_Link"]')?.click()`);
+      await d.sleep(4000);
+      await d.executeScript(`document.querySelector('a[data-testid="AppTabBar_Home_Link"]')?.click()`);
+      await d.sleep(8000);
+      const clicks = await d.executeScript("return window.__algoneTabClicks ?? null");
+      const back = await tabState();
+      if (clicks && back.length) {
+        const prev = ctx.cell.forYou;
+        const ok = !back[0] && prev?.result === "pass";
+        ctx.cell.forYou = { result: ok ? "pass" : "fail", reason: ok ? "" : "for-you-selected", detail: `${prev?.detail ?? ""}; back on /home in the app: tabs=${back.map((t) => (t ? 1 : 0)).join("")}, tabs clicked by script (in order)=${clicks.join(",") || "none"}` };
+      }
       // Following timeline: choose the second tab (as a person would) and posts must show.
       if (tabs.length > 1 && !tabs[1]) {
         await d.executeScript(`document.querySelectorAll(arguments[0])[1].click()`, TABS);
