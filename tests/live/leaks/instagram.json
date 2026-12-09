@@ -3,5 +3,91 @@
     "a[href=\"/direct/inbox/\"]",
     "svg[aria-label=\"Direct\"]"
   ],
-  "pages": []
+  "pages": [
+    {
+      "path": "/explore/",
+      "hidden": [
+        { "label": "Explore grid posts", "selector": "main a[href*=\"/p/\"]" },
+        { "label": "Explore grid reels", "selector": "main a[href*=\"/reel/\"]" }
+      ]
+    },
+    {
+      "path": "/reels/",
+      "hidden": [
+        { "label": "Reels feed video", "selector": "main video" },
+        { "label": "Next reel button", "selector": "[aria-label=\"Navigate to next Reel\"]" }
+      ]
+    },
+    {
+      "path": "/instagram/",
+      "hidden": [
+        { "label": "Reels tab on a profile", "selector": "main [role=\"tablist\"] a[href$=\"/reels/\"]" },
+        { "label": "Explore link", "selector": "a[href=\"/explore/\"]" },
+        { "label": "Reels link", "selector": "a[href=\"/reels/\"]" }
+      ],
+      "keep": [
+        { "label": "Profile posts", "selector": "main a[href*=\"/p/\"]" }
+      ]
+    },
+    {
+      "path": "/instagram/reels/",
+      "hidden": [
+        { "label": "Reels grid on a profile", "selector": "main a[href*=\"/reel/\"]" }
+      ]
+    },
+    {
+      "path": "/instagram/reel/DgsEK2rgQMy/",
+      "scroll": true,
+      "hidden": [
+        { "label": "Reels with this audio", "selector": "a[href*=\"/reels/audio/\"]" },
+        { "label": "Next reel button", "selector": "[aria-label=\"Navigate to next Reel\"]" },
+        { "label": "Explore link", "selector": "a[href=\"/explore/\"]" }
+      ],
+      "keep": [
+        { "label": "The opened reel", "selector": "video" }
+      ]
+    },
+    {
+      "path": "/instagram/p/DgqQpN8GCOh/",
+      "hidden": [
+        { "label": "Explore link", "selector": "a[href=\"/explore/\"]" },
+        { "label": "Reels link", "selector": "a[href=\"/reels/\"]" }
+      ],
+      "keep": [
+        { "label": "The opened post", "selector": "main img, main video" }
+      ]
+    },
+    {
+      "path": "/instagram/reel/DgsEK2rgQMy/",
+      "viewport": "mobile",
+      "hidden": [
+        { "label": "Next reel button", "selector": "[aria-label=\"Navigate to next Reel\"]" },
+        { "label": "Reels with this audio", "selector": "a[href*=\"/reels/audio/\"]" }
+      ],
+      "keep": [
+        { "label": "The opened reel", "selector": "video" }
+      ]
+    },
+    {
+      "path": "/",
+      "signedIn": true,
+      "scroll": true,
+      "hidden": [
+        { "label": "Feed posts", "selector": "main article" },
+        { "label": "Suggested accounts", "selector": "a[href=\"/explore/people/\"]" },
+        { "label": "Explore link", "selector": "a[href=\"/explore/\"]" },
+        { "label": "Reels link", "selector": "a[href=\"/reels/\"]" }
+      ],
+      "keep": [
+        { "label": "Messages", "selector": "a[href=\"/direct/inbox/\"]" }
+      ]
+    },
+    {
+      "path": "/direct/inbox/",
+      "signedIn": true,
+      "keep": [
+        { "label": "Messages", "selector": "a[href=\"/direct/inbox/\"]" }
+      ]
+    }
+  ]
 }

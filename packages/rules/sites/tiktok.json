@@ -66,7 +66,8 @@
       "group": "Navigation",
       "class": "algorithmic",
       "selectors": [
-        "[data-e2e=\"nav-explore\"]"
+        "[data-e2e=\"nav-explore\"]",
+        "a[href=\"/explore\"]"
       ]
     },
     {
@@ -75,7 +76,8 @@
       "group": "Navigation",
       "class": "algorithmic",
       "selectors": [
-        "[data-e2e=\"nav-foryou\"]"
+        "[data-e2e=\"nav-foryou\"]",
+        "a[data-e2e=\"nav-foryou\"][href=\"/\"]"
       ]
     },
     {
@@ -84,7 +86,8 @@
       "group": "Navigation",
       "class": "algorithmic",
       "selectors": [
-        "[data-e2e=\"nav-live\"]"
+        "[data-e2e=\"nav-live\"]",
+        "a[href=\"/live\"]"
       ]
     },
     {
@@ -95,6 +98,41 @@
       "selectors": [
         "[data-e2e=\"nav-shop\"]"
       ]
+    },
+    {
+      "id": "nextVideos",
+      "label": "Next videos under a video you opened",
+      "group": "Video page",
+      "class": "algorithmic",
+      "selectors": [
+        "#main-content-video_detail #column-list-container > :not(:first-child)",
+        "#main-content-video_detail [id^=\"one-column-item-\"]:not(#one-column-item-0)",
+        "#main-content-video_detail [data-e2e=\"recommend-list-item-container\"] ~ [data-e2e=\"recommend-list-item-container\"]"
+      ],
+      "routes": null
+    },
+    {
+      "id": "shortDramaNav",
+      "label": "Short dramas in navigation",
+      "group": "Navigation",
+      "class": "algorithmic",
+      "selectors": [
+        "[data-e2e=\"nav-short-drama\"]",
+        "a[href^=\"/short-drama\"]"
+      ],
+      "routes": null
+    },
+    {
+      "id": "suggestedAccounts",
+      "label": "Suggested accounts",
+      "group": "Feeds",
+      "class": "algorithmic",
+      "selectors": [
+        "[data-e2e=\"show-suggested-accounts\"]",
+        "[data-e2e=\"suggest-user-list\"]",
+        "[data-e2e=\"user-page\"] [data-e2e=\"suggested-accounts\"]"
+      ],
+      "routes": null
     },
     {
       "id": "comments",
@@ -128,21 +166,39 @@
       "path": "/",
       "selector": "[data-e2e=\"nav-following\"]",
       "label": "Following"
+    },
+    {
+      "path": "/search?q=cats",
+      "selector": "#main-content-general_search",
+      "label": "Search results"
+    },
+    {
+      "path": "/@tiktok",
+      "selector": "[data-e2e=\"user-page\"]",
+      "label": "A profile page"
     }
   ],
   "probes": [
     {
-      "path": "/",
+      "path": "/foryou",
       "live": true,
       "expect": [
         "forYou"
-      ]
+      ],
+      "needsLogin": true
     },
     {
       "path": "/explore",
       "live": true,
       "expect": [
         "explore"
+      ]
+    },
+    {
+      "path": "/live",
+      "live": true,
+      "expect": [
+        "live"
       ]
     }
   ],

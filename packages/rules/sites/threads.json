@@ -38,6 +38,17 @@
       ]
     },
     {
+      "id": "trending",
+      "label": "Trending topics",
+      "group": "Feeds",
+      "class": "algorithmic",
+      "selectors": [
+        "a[href*=\"serp_type=timely_topics\"]",
+        "a[href^=\"/search?\"][href*=\"timely_topics\"]"
+      ],
+      "routes": null
+    },
+    {
       "id": "counts",
       "label": "Reply and like counts",
       "group": "Posts",
@@ -58,6 +69,11 @@
       "path": "/",
       "selector": "a[href=\"/search\"]",
       "label": "Search"
+    },
+    {
+      "path": "/search?q=cats",
+      "selector": "input[type=\"search\"]",
+      "label": "Search box"
     }
   ],
   "probes": [

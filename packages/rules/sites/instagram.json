@@ -65,7 +65,8 @@
       "group": "Navigation",
       "class": "algorithmic",
       "selectors": [
-        "a[href=\"/explore/\"]"
+        "a[href=\"/explore/\"]",
+        "a[href=\"/explore\"]"
       ]
     },
     {
@@ -74,7 +75,8 @@
       "group": "Navigation",
       "class": "algorithmic",
       "selectors": [
-        "a[href=\"/reels/\"]"
+        "a[href=\"/reels/\"]",
+        "a[href^=\"/reels/\"][role=\"link\"]:has(svg[aria-label=\"Reels\"])"
       ]
     },
     {
@@ -84,8 +86,42 @@
       "class": "algorithmic",
       "selectors": [
         "a[href=\"/explore/people/\"]",
-        "main section:has(a[href=\"/explore/people/\"])"
+        "main section:has(a[href=\"/explore/people/\"])",
+        "div:has(> div > a[href=\"/explore/people/\"])"
       ]
+    },
+    {
+      "id": "audioReels",
+      "label": "Reels with the same audio",
+      "group": "Posts",
+      "class": "algorithmic",
+      "selectors": [
+        "a[href^=\"/reels/audio/\"]",
+        "a[href*=\"/reels/audio/\"]"
+      ],
+      "routes": null
+    },
+    {
+      "id": "profileReels",
+      "label": "Reels tab and grid on profiles",
+      "group": "Feeds",
+      "class": "algorithmic",
+      "selectors": [
+        "main [role=\"tablist\"] a[href$=\"/reels/\"]",
+        "main:has([role=\"tablist\"] a[aria-selected=\"true\"][href$=\"/reels/\"]) a[href*=\"/reel/\"]"
+      ],
+      "routes": null
+    },
+    {
+      "id": "nextReel",
+      "label": "Next reel buttons",
+      "group": "Feeds",
+      "class": "algorithmic",
+      "selectors": [
+        "[role=\"button\"][aria-label=\"Navigate to next Reel\"]",
+        "[role=\"toolbar\"][aria-label=\"Reels navigation controls\"]"
+      ],
+      "routes": null
     },
     {
       "id": "stories",
@@ -132,6 +168,16 @@
       "path": "/",
       "selector": "a[href=\"/direct/inbox/\"]",
       "label": "Messages"
+    },
+    {
+      "path": "/instagram/",
+      "selector": "main header",
+      "label": "A profile page"
+    },
+    {
+      "path": "/instagram/",
+      "selector": "main a[href*=\"/p/\"]",
+      "label": "Posts on a profile"
     }
   ],
   "probes": [
@@ -149,6 +195,13 @@
         "home"
       ],
       "needsLogin": true
+    },
+    {
+      "path": "/reels/",
+      "live": true,
+      "expect": [
+        "reels"
+      ]
     }
   ],
   "walls": [
