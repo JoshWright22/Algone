@@ -1,0 +1,65 @@
+{
+  "signedIn": [
+    "button[aria-label=\"Account\"]",
+    "a[href=\"/dashboard/following\"]"
+  ],
+  "pages": [
+    {
+      "path": "/",
+      "scroll": true,
+      "hidden": [
+        {
+          "label": "trending posts",
+          "selector": "main article footer[aria-label=\"Post footer\"]"
+        },
+        {
+          "label": "blog recommendations",
+          "selector": "button[aria-label=\"Dismiss Recommendation\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "Search box",
+          "selector": "input[aria-label=\"Search\"]"
+        }
+      ]
+    },
+    {
+      "path": "/jookpubstock/835242409765093376",
+      "scroll": true,
+      "hidden": [
+        {
+          "label": "More like this posts",
+          "selector": "a[role=\"link\"][href*=\".tumblr.com/post/\"] figure"
+        },
+        {
+          "label": "Check these out blogs",
+          "selector": "button[aria-label=\"Dismiss Recommendation\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "The post",
+          "selector": "[data-testid=\"timelinePosts\"] article"
+        },
+        {
+          "label": "Search box",
+          "selector": "input[aria-label=\"Search\"]"
+        }
+      ]
+    },
+    {
+      "path": "/search/figure%20drawing",
+      "keep": [
+        {
+          "label": "Search results",
+          "selector": "main article"
+        },
+        {
+          "label": "Search box",
+          "selector": "input[aria-label=\"Search\"]"
+        }
+      ]
+    }
+  ]
+}

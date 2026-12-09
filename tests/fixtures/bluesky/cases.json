@@ -1,0 +1,30 @@
+{
+  "cases": [
+    {
+      "name": "post page: trending sidebar hidden; the post and search stay",
+      "url": "https://bsky.app/profile/example.bsky.social/post/fake1",
+      "fixture": "post",
+      "hidden": [
+        "[data-fx=\"trending\"]"
+      ],
+      "visible": [
+        "[data-fx=\"thread\"]",
+        "[data-fx=\"search\"]",
+        "nav a[href=\"/\"]"
+      ]
+    },
+    {
+      "name": "profile: Suggested for you hidden; the profile, its posts and a follows list stay",
+      "url": "https://bsky.app/profile/example.bsky.social",
+      "fixture": "profile",
+      "hidden": [
+        "[data-fx=\"suggested\"]"
+      ],
+      "visible": [
+        "[data-fx=\"name\"]",
+        "[data-fx=\"posts\"]",
+        "[data-fx=\"follows\"]"
+      ]
+    }
+  ]
+}

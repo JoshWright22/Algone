@@ -1,0 +1,43 @@
+{
+  "pages": [
+    {
+      "path": "/news/2026-12-09/government-investigating-australia-post-reporting-cyber-attack/107478526",
+      "scroll": true,
+      "hidden": [
+        {
+          "label": "Top Stories cards",
+          "selector": "[data-component=\"TopStoriesCard\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "The article",
+          "selector": "[data-component=\"ArticleHeadline\"]"
+        },
+        {
+          "label": "Just In",
+          "selector": "[data-component=\"LatestStories\"]"
+        },
+        {
+          "label": "Search",
+          "selector": "[data-component=\"AutoCompleteSearchBoxNext\"]"
+        }
+      ]
+    },
+    {
+      "path": "/",
+      "hidden": [
+        {
+          "label": "For You link",
+          "selector": "a[href=\"/news/for-you\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "Just In",
+          "selector": "#justIn"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "signedIn": [
+    "[data-testid=\"composeFAB\"]",
+    "a[aria-label=\"Profile\"]"
+  ],
+  "pages": [
+    {
+      "path": "/",
+      "hidden": [
+        {
+          "label": "Discover posts",
+          "selector": "[data-testid^=\"feedItem-by-\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "Feed tabs",
+          "selector": "[data-testid=\"homeScreenFeedTabs\"]"
+        }
+      ]
+    },
+    {
+      "path": "/profile/bsky.app/post/3l6oveex3ii2l",
+      "scroll": true,
+      "hidden": [
+        {
+          "label": "trending topics",
+          "selector": "a[aria-label^=\"Browse topic\"]"
+        },
+        {
+          "label": "trending topic feeds",
+          "selector": "a[href*=\"/feed/\"][aria-label^=\"Browse\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "The post",
+          "selector": "[data-testid^=\"postThreadItem-by-\"]"
+        },
+        {
+          "label": "Search box",
+          "selector": "input[role=\"combobox\"]"
+        }
+      ]
+    },
+    {
+      "path": "/profile/bsky.app",
+      "hidden": [
+        {
+          "label": "Suggested for you cards",
+          "selector": "button[aria-label=\"Dismiss this suggestion\"]"
+        },
+        {
+          "label": "See more suggested profiles",
+          "selector": "button[aria-label=\"See more suggested profiles\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "Profile name",
+          "selector": "[data-testid=\"profileHeaderDisplayName\"]"
+        },
+        {
+          "label": "The account's posts",
+          "selector": "[data-testid^=\"feedItem-by-\"]"
+        }
+      ]
+    },
+    {
+      "path": "/search?q=drawing",
+      "keep": [
+        {
+          "label": "Search box",
+          "selector": "[data-testid=\"searchScreenInput\"]"
+        }
+      ]
+    }
+  ]
+}
