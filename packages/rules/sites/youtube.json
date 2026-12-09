@@ -77,7 +77,9 @@
       "selectors": [
         ".ytp-endscreen-content",
         ".ytp-ce-element",
-        ".videowall-endscreen"
+        ".videowall-endscreen",
+        ".ytp-fullscreen-grid-stills-container",
+        "a.ytp-modern-videowall-still"
       ]
     },
     {
@@ -102,6 +104,17 @@
         "ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts])",
         "ytm-reel-shelf-renderer",
         "ytm-shorts-lockup-view-model"
+      ]
+    },
+    {
+      "id": "shortsResults",
+      "label": "Shorts in search results",
+      "group": "Shorts",
+      "class": "algorithmic",
+      "selectors": [
+        "ytd-search ytd-video-renderer:has(a[href^=\"/shorts/\"])",
+        "ytd-search yt-lockup-view-model:has(a[href^=\"/shorts/\"])",
+        "ytm-search ytm-video-with-context-renderer:has(a[href^=\"/shorts/\"])"
       ]
     },
     {

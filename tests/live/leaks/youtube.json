@@ -50,6 +50,10 @@
       "hidden": [
         {
           "label": "end screen video wall",
+          "selector": "#movie_player a.ytp-modern-videowall-still"
+        },
+        {
+          "label": "end screen video wall (old)",
           "selector": ".ytp-endscreen-content a"
         },
         {
@@ -59,10 +63,6 @@
         {
           "label": "autoplay countdown",
           "selector": ".ytp-autonav-endscreen-countdown-overlay"
-        },
-        {
-          "label": "fullscreen more-videos grid",
-          "selector": ".ytp-fullscreen-grid-stills-container a"
         }
       ]
     },
