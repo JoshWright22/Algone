@@ -3,5 +3,313 @@
     "[data-testid=\"SideNav_AccountSwitcher_Button\"]",
     "[data-testid=\"DashButton_ProfileIcon_Link\"]"
   ],
-  "pages": []
+  "pages": [
+    {
+      "path": "/home",
+      "signedIn": true,
+      "hidden": [
+        {
+          "label": "For you tab still selected",
+          "selector": "[role=\"tablist\"] > [role=\"presentation\"]:first-child > [role=\"tab\"][aria-selected=\"true\"]"
+        },
+        {
+          "label": "Suggested accounts in the timeline",
+          "selector": "[aria-label=\"Timeline: Your Home Timeline\"] [data-testid=\"UserCell\"]"
+        },
+        {
+          "label": "Trending topics",
+          "selector": "[data-testid=\"trend\"]"
+        },
+        {
+          "label": "Today's News",
+          "selector": "[data-testid=\"news_sidebar\"]"
+        },
+        {
+          "label": "Suggested accounts in a sidebar",
+          "selector": "aside [data-testid=\"UserCell\"]"
+        },
+        {
+          "label": "Explore link in the side nav",
+          "selector": "nav[role=\"navigation\"] a[href=\"/explore\"]"
+        },
+        {
+          "label": "Grok link",
+          "selector": "a[href=\"/i/grok\"]"
+        },
+        {
+          "label": "Explore tab links",
+          "selector": "a[href*=\"/explore/tabs/\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "Search box",
+          "selector": "[data-testid=\"SearchBox_Search_Input\"]"
+        },
+        {
+          "label": "Messages link",
+          "selector": "a[href=\"/messages\"], a[href^=\"/i/chat\"]"
+        },
+        {
+          "label": "Compose box",
+          "selector": "[data-testid=\"tweetTextarea_0\"]"
+        },
+        {
+          "label": "Following timeline posts",
+          "selector": "[aria-label=\"Timeline: Your Home Timeline\"] article[data-testid=\"tweet\"]"
+        },
+        {
+          "label": "Following tab",
+          "selector": "[role=\"tablist\"] > [role=\"presentation\"]:nth-child(2) > [role=\"tab\"]"
+        }
+      ]
+    },
+    {
+      "path": "/explore",
+      "signedIn": true,
+      "hidden": [
+        {
+          "label": "Explore posts",
+          "selector": "[data-testid=\"primaryColumn\"] article[data-testid=\"tweet\"]"
+        },
+        {
+          "label": "Trending topics",
+          "selector": "[data-testid=\"trend\"]"
+        },
+        {
+          "label": "Today's News",
+          "selector": "[data-testid=\"news_sidebar\"]"
+        },
+        {
+          "label": "Suggested accounts in a sidebar",
+          "selector": "aside [data-testid=\"UserCell\"]"
+        },
+        {
+          "label": "Explore link in the side nav",
+          "selector": "nav[role=\"navigation\"] a[href=\"/explore\"]"
+        },
+        {
+          "label": "Grok link",
+          "selector": "a[href=\"/i/grok\"]"
+        },
+        {
+          "label": "Explore tab links",
+          "selector": "a[href*=\"/explore/tabs/\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "Search box",
+          "selector": "[data-testid=\"SearchBox_Search_Input\"]"
+        }
+      ]
+    },
+    {
+      "path": "/jack/status/20",
+      "signedIn": true,
+      "scroll": true,
+      "hidden": [
+        {
+          "label": "Discover more heading",
+          "selector": "[aria-label=\"Timeline: Conversation\"] h2"
+        },
+        {
+          "label": "Trending topics",
+          "selector": "[data-testid=\"trend\"]"
+        },
+        {
+          "label": "Today's News",
+          "selector": "[data-testid=\"news_sidebar\"]"
+        },
+        {
+          "label": "Suggested accounts in a sidebar",
+          "selector": "aside [data-testid=\"UserCell\"]"
+        },
+        {
+          "label": "Explore link in the side nav",
+          "selector": "nav[role=\"navigation\"] a[href=\"/explore\"]"
+        },
+        {
+          "label": "Grok link",
+          "selector": "a[href=\"/i/grok\"]"
+        },
+        {
+          "label": "Explore tab links",
+          "selector": "a[href*=\"/explore/tabs/\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "The opened post",
+          "selector": "[aria-label=\"Timeline: Conversation\"] article[data-testid=\"tweet\"]"
+        },
+        {
+          "label": "Search box",
+          "selector": "[data-testid=\"SearchBox_Search_Input\"]"
+        }
+      ]
+    },
+    {
+      "path": "/search?q=weather&src=typed_query",
+      "signedIn": true,
+      "hidden": [
+        {
+          "label": "Trending topics",
+          "selector": "[data-testid=\"trend\"]"
+        },
+        {
+          "label": "Today's News",
+          "selector": "[data-testid=\"news_sidebar\"]"
+        },
+        {
+          "label": "Suggested accounts in a sidebar",
+          "selector": "aside [data-testid=\"UserCell\"]"
+        },
+        {
+          "label": "Explore link in the side nav",
+          "selector": "nav[role=\"navigation\"] a[href=\"/explore\"]"
+        },
+        {
+          "label": "Grok link",
+          "selector": "a[href=\"/i/grok\"]"
+        },
+        {
+          "label": "Explore tab links",
+          "selector": "a[href*=\"/explore/tabs/\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "Search results",
+          "selector": "[aria-label=\"Timeline: Search timeline\"] article[data-testid=\"tweet\"]"
+        },
+        {
+          "label": "Search box",
+          "selector": "[data-testid=\"SearchBox_Search_Input\"]"
+        }
+      ]
+    },
+    {
+      "path": "/notifications",
+      "signedIn": true,
+      "hidden": [
+        {
+          "label": "Recommended post notification",
+          "selector": "[data-testid=\"notification\"]:has(svg path[d^=\"M22.99 11.295\"])"
+        },
+        {
+          "label": "Trending topics",
+          "selector": "[data-testid=\"trend\"]"
+        },
+        {
+          "label": "Today's News",
+          "selector": "[data-testid=\"news_sidebar\"]"
+        },
+        {
+          "label": "Suggested accounts in a sidebar",
+          "selector": "aside [data-testid=\"UserCell\"]"
+        },
+        {
+          "label": "Explore link in the side nav",
+          "selector": "nav[role=\"navigation\"] a[href=\"/explore\"]"
+        },
+        {
+          "label": "Grok link",
+          "selector": "a[href=\"/i/grok\"]"
+        },
+        {
+          "label": "Explore tab links",
+          "selector": "a[href*=\"/explore/tabs/\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "Notifications list",
+          "selector": "[aria-label=\"Timeline: Notifications\"]"
+        }
+      ]
+    },
+    {
+      "path": "/messages",
+      "signedIn": true,
+      "hidden": [
+        {
+          "label": "Trending topics",
+          "selector": "[data-testid=\"trend\"]"
+        },
+        {
+          "label": "Today's News",
+          "selector": "[data-testid=\"news_sidebar\"]"
+        },
+        {
+          "label": "Suggested accounts in a sidebar",
+          "selector": "aside [data-testid=\"UserCell\"]"
+        },
+        {
+          "label": "Explore link in the side nav",
+          "selector": "nav[role=\"navigation\"] a[href=\"/explore\"]"
+        },
+        {
+          "label": "Grok link",
+          "selector": "a[href=\"/i/grok\"]"
+        },
+        {
+          "label": "Explore tab links",
+          "selector": "a[href*=\"/explore/tabs/\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "Messages link",
+          "selector": "a[href=\"/messages\"], a[href^=\"/i/chat\"]"
+        }
+      ]
+    },
+    {
+      "path": "/home",
+      "viewport": "mobile",
+      "signedIn": true,
+      "hidden": [
+        {
+          "label": "For you tab still selected",
+          "selector": "[role=\"tablist\"] > [role=\"presentation\"]:first-child > [role=\"tab\"][aria-selected=\"true\"]"
+        },
+        {
+          "label": "Explore link",
+          "selector": "a[href=\"/explore\"]"
+        },
+        {
+          "label": "Grok link",
+          "selector": "a[href=\"/i/grok\"]"
+        },
+        {
+          "label": "Trending topics",
+          "selector": "[data-testid=\"trend\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "Following timeline posts",
+          "selector": "[aria-label=\"Timeline: Your Home Timeline\"] article[data-testid=\"tweet\"]"
+        }
+      ]
+    },
+    {
+      "host": "mobile.x.com",
+      "path": "/home",
+      "viewport": "mobile",
+      "signedIn": true,
+      "hidden": [
+        {
+          "label": "For you tab still selected",
+          "selector": "[role=\"tablist\"] > [role=\"presentation\"]:first-child > [role=\"tab\"][aria-selected=\"true\"]"
+        },
+        {
+          "label": "Explore link",
+          "selector": "a[href=\"/explore\"]"
+        }
+      ],
+      "keep": []
+    }
+  ]
 }
