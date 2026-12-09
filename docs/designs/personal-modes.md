@@ -32,10 +32,14 @@ Machine-specific paths (the mode file, profile folders, the nightly log) live on
    does not answer. The background asks the host on startup and every 30 seconds, keeps `pc` (a `PcState`)
    in `storage.local`, blocks main-frame loads and in-page navigations the mode refuses by sending the tab
    to `blocked.html?url=...`, and in strict modes refuses loosening (snooze, break, showing a feed).
-4. **Install**: `py -3.12 scripts/personal/install.py` builds one XPI per mode profile, copies it to
-   `<profile>\extensions\algone@joshwright22.github.io.xpi`, writes the needed prefs to `user.js`, and
-   registers the native host. Browser: Firefox Developer Edition, unpacked without admin under
-   `%LOCALAPPDATA%` (it honors `xpinstall.signatures.required=false`; release Firefox does not).
+4. **Install**: `py -3.12 scripts/personal/install.py` builds one XPI per mode profile, unpacks it to
+   `%LOCALAPPDATA%\Algoneddon\<mode>-<hash>\`, and writes a pointer file
+   `<profile>\extensionslgone@joshwright22.github.io` holding that folder's path (a copied `.xpi`
+   stays locked while the profile runs; the pointer can be swapped any time and loads at next start).
+   It writes the needed prefs to `user.js`, registers the native host, and allows Algone in private
+   windows through `distribution\policies.json` next to `firefox.exe`. Browser: Firefox Developer
+   Edition, unpacked without admin under `%LOCALAPPDATA%` (it honors `xpinstall.signatures.required=false`;
+   release Firefox does not). Details: [../personal-install.md](../personal-install.md).
 5. **Mode switch**: a local script outside this repo writes the mode file, then launches Developer
    Edition with that mode's profile. Open Algone browsers follow within 30 seconds.
 6. **Nightly**: `tests/nightly/` checks every site, repairs selectors with plain code, calls one agent
