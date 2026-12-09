@@ -1,0 +1,7 @@
+{
+  "signedIn": [
+    "[data-e2e=\"profile-icon\"]",
+    "[data-e2e=\"nav-profile\"]"
+  ],
+  "pages": []
+}

@@ -50,6 +50,16 @@
       ]
     },
     {
+      "id": "hashtag",
+      "label": "Hashtag pages",
+      "group": "Feeds",
+      "class": "algorithmic",
+      "selectors": [
+        "ytd-browse[page-subtype=\"hashtag-landing-page\"]",
+        "ytm-browse:has(ytm-hashtag-landing-page-header-renderer)"
+      ]
+    },
+    {
       "id": "sidebar",
       "label": "Sidebar recommendations",
       "group": "Watch page",

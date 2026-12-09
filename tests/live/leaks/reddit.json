@@ -1,0 +1,97 @@
+{
+  "signedIn": [
+    "#expand-user-drawer-button",
+    "faceplate-tracker[noun=\"user_menu\"]"
+  ],
+  "pages": [
+    {
+      "path": "/r/programming/comments/1ldxd5i/",
+      "scroll": true,
+      "hidden": [
+        {
+          "label": "More posts you may like",
+          "selector": "shreddit-app [id^=\"pdp-related\"] a[href*=\"/comments/\"]"
+        },
+        {
+          "label": "related posts rail",
+          "selector": "#right-sidebar-container a[href*=\"/comments/\"]"
+        },
+        {
+          "label": "Popular link",
+          "selector": "a[href=\"/r/popular/\"], a[href=\"/r/popular\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "The post",
+          "selector": "shreddit-post"
+        }
+      ]
+    },
+    {
+      "path": "/search/?q=blender",
+      "hidden": [
+        {
+          "label": "Trending today in search",
+          "selector": "search-dynamic-id-cache-controller a[href*=\"/comments/\"]"
+        },
+        {
+          "label": "Popular link",
+          "selector": "a[href=\"/r/popular/\"], a[href=\"/r/popular\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "Search results",
+          "selector": "a[href*=\"/comments/\"], [data-testid=\"search-post-unit\"]"
+        }
+      ]
+    },
+    {
+      "path": "/",
+      "hidden": [
+        {
+          "label": "posts on the home page",
+          "selector": "shreddit-feed shreddit-post"
+        }
+      ]
+    },
+    {
+      "path": "/",
+      "signedIn": true,
+      "hidden": [
+        {
+          "label": "posts on the signed-in home page",
+          "selector": "shreddit-feed article"
+        }
+      ]
+    },
+    {
+      "path": "/r/popular/",
+      "hidden": [
+        {
+          "label": "posts on r/popular",
+          "selector": "shreddit-feed shreddit-post"
+        }
+      ]
+    },
+    {
+      "path": "/r/all/",
+      "hidden": [
+        {
+          "label": "posts on r/all",
+          "selector": "shreddit-feed shreddit-post"
+        }
+      ]
+    },
+    {
+      "path": "/explore/",
+      "hidden": [
+        {
+          "label": "Explore communities",
+          "selector": "#main-content a[href^=\"/r/\"]"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "signedIn": [
+    "[data-testid=\"SideNav_AccountSwitcher_Button\"]",
+    "[data-testid=\"DashButton_ProfileIcon_Link\"]"
+  ],
+  "pages": []
+}

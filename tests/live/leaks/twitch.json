@@ -1,0 +1,29 @@
+{
+  "signedIn": [
+    "[data-a-target=\"user-menu-toggle\"]"
+  ],
+  "pages": [
+    {
+      "path": "/",
+      "hidden": [
+        {
+          "label": "front page carousel",
+          "selector": "[data-a-target=\"front-page-carousel\"]"
+        },
+        {
+          "label": "recommended channels in the side nav",
+          "selector": "[data-test-selector=\"recommended-channel\"]"
+        }
+      ]
+    },
+    {
+      "path": "/directory",
+      "hidden": [
+        {
+          "label": "browse categories",
+          "selector": "[data-a-target=\"root-scroller\"] a[href^=\"/directory/category/\"]"
+        }
+      ]
+    }
+  ]
+}
