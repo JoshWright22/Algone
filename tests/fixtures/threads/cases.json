@@ -1,0 +1,17 @@
+{
+  "cases": [
+    {
+      "name": "home: For you posts and trending topics hidden, search stays",
+      "url": "https://www.threads.com/",
+      "fixture": "home-trending",
+      "hidden": ["[data-pressable-container]", "#topic"],
+      "visible": ["a[href=\"/search\"]"]
+    },
+    {
+      "name": "a profile: the account's posts and tag links stay",
+      "url": "https://www.threads.com/@sample_account",
+      "fixture": "profile",
+      "visible": ["#own-post", "#tag", "a[href=\"/search\"]"]
+    }
+  ]
+}
