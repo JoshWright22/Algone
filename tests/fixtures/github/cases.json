@@ -1,0 +1,41 @@
+{
+  "cases": [
+    {
+      "name": "home (2026-12 dashboard): pull requests, issues and the Copilot box stay",
+      "url": "https://github.com/",
+      "fixture": "home-2026",
+      "visible": [
+        "[data-fx=\"pulls\"]",
+        "[data-fx=\"issues\"]",
+        "[data-fx=\"copilot\"]",
+        "aside[aria-label=\"Dashboard menu\"]",
+        "button[aria-label^=\"Open quick search\"]"
+      ]
+    },
+    {
+      "name": "For you feed hidden; search and repositories stay",
+      "url": "https://github.com/dashboard-feed",
+      "fixture": "dashboard-feed",
+      "hidden": [
+        "[data-fx=\"item\"]",
+        "#conduit-feed-frame"
+      ],
+      "visible": [
+        "button[aria-label^=\"Open quick search\"]",
+        "a[href=\"/pulls\"]",
+        "aside[aria-label=\"Dashboard menu\"]"
+      ]
+    },
+    {
+      "name": "trending list hidden, the page around it stays",
+      "url": "https://github.com/trending",
+      "fixture": "trending",
+      "hidden": [
+        "article.Box-row"
+      ],
+      "visible": [
+        "main"
+      ]
+    }
+  ]
+}

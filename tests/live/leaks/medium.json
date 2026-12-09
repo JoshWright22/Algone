@@ -1,0 +1,32 @@
+{
+  "signedIn": [
+    "[data-testid=\"headerUserIcon\"] img",
+    "button[aria-label=\"Notifications\"]"
+  ],
+  "pages": [
+    {
+      "path": "/@karpathy/software-2-0-a64152b37c35",
+      "scroll": true,
+      "hidden": [
+        {
+          "label": "Recommended from Medium",
+          "selector": "a[href*=\"read_next_recirc\"]"
+        },
+        {
+          "label": "More from the author's recommendations",
+          "selector": "a[href*=\"author_recirc\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "The story",
+          "selector": "[data-testid=\"storyTitle\"]"
+        },
+        {
+          "label": "Search box",
+          "selector": "[data-testid=\"headerSearchInput\"]"
+        }
+      ]
+    }
+  ]
+}

@@ -50,6 +50,16 @@
       ]
     },
     {
+      "id": "hashtag",
+      "label": "Hashtag pages",
+      "group": "Feeds",
+      "class": "algorithmic",
+      "selectors": [
+        "ytd-browse[page-subtype=\"hashtag-landing-page\"]",
+        "ytm-browse:has(ytm-hashtag-landing-page-header-renderer)"
+      ]
+    },
+    {
       "id": "sidebar",
       "label": "Sidebar recommendations",
       "group": "Watch page",
@@ -67,7 +77,9 @@
       "selectors": [
         ".ytp-endscreen-content",
         ".ytp-ce-element",
-        ".videowall-endscreen"
+        ".videowall-endscreen",
+        ".ytp-fullscreen-grid-stills-container",
+        "a.ytp-modern-videowall-still"
       ]
     },
     {
@@ -92,6 +104,17 @@
         "ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts])",
         "ytm-reel-shelf-renderer",
         "ytm-shorts-lockup-view-model"
+      ]
+    },
+    {
+      "id": "shortsResults",
+      "label": "Shorts in search results",
+      "group": "Shorts",
+      "class": "algorithmic",
+      "selectors": [
+        "ytd-search ytd-video-renderer:has(a[href^=\"/shorts/\"])",
+        "ytd-search yt-lockup-view-model:has(a[href^=\"/shorts/\"])",
+        "ytm-search ytm-video-with-context-renderer:has(a[href^=\"/shorts/\"])"
       ]
     },
     {
@@ -254,8 +277,8 @@
     "/feeds/videos.xml"
   ],
   "verified": {
-    "date": "2026-11-13",
-    "method": "live-logged-out",
-    "notes": "Home, watch, and search checked logged out. Logged-out home is nearly empty. Mobile (ytm-*) selectors unverified."
+    "date": "2026-12-08",
+    "method": "live-logged-in",
+    "notes": "Signed in and logged out in Firefox Developer Edition and Chromium, with uBlock Origin: home, watch (sidebar, end-screen video wall, no autoplay into the next video), search (Shorts shelves and single Shorts results), a channel page, subscriptions, hashtag and trending pages, and m.youtube.com home, watch and search. The leak checks were also run without Algone to prove they see the feed. Not reached: embedded players on other sites, the notifications panel's recommendations."
   }
 }

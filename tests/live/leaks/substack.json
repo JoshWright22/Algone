@@ -1,0 +1,25 @@
+{
+  "signedIn": [
+    "button[aria-label=\"Account\"]",
+    "a[href=\"/inbox\"]"
+  ],
+  "pages": [
+    {
+      "path": "/",
+      "hidden": [
+        {
+          "label": "notes feed",
+          "selector": "a[href*=\"/note/\"]"
+        },
+        {
+          "label": "posts feed",
+          "selector": "a[href*=\".substack.com/p/\"]"
+        },
+        {
+          "label": "Explore link",
+          "selector": "a[href=\"/explore\"]"
+        }
+      ]
+    }
+  ]
+}

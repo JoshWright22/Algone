@@ -1,0 +1,42 @@
+{
+  "cases": [
+    {
+      "name": "pin page: the opened Pin (image, its comments) stays; More to explore hidden",
+      "url": "https://www.pinterest.com/pin/111/",
+      "fixture": "pin",
+      "hidden": [
+        "[data-fx=\"related\"]",
+        "[data-fx=\"header\"]",
+        "[data-fx=\"explore-tab\"]"
+      ],
+      "visible": [
+        "[data-fx=\"closeup\"]",
+        "[data-fx=\"image\"]",
+        "[data-fx=\"closeup-inner\"]",
+        "[data-fx=\"closeup-link\"]",
+        "input[name=\"searchBoxInput\"]"
+      ]
+    },
+    {
+      "name": "home feed hidden, search stays",
+      "url": "https://www.pinterest.com/",
+      "fixture": "home",
+      "hidden": [
+        "[data-fx=\"feed\"]",
+        "[data-fx=\"explore-tab\"]"
+      ],
+      "visible": [
+        "input[name=\"searchBoxInput\"]"
+      ]
+    },
+    {
+      "name": "search results stay",
+      "url": "https://www.pinterest.com/search/pins/?q=gesture%20drawing",
+      "fixture": "search",
+      "visible": [
+        "[data-fx=\"result\"]",
+        "input[name=\"searchBoxInput\"]"
+      ]
+    }
+  ]
+}

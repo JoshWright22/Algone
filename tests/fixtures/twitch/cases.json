@@ -1,0 +1,123 @@
+{
+  "cases": [
+    {
+      "name": "following page keeps followed channels, hides recommendations",
+      "url": "https://www.twitch.tv/directory/following",
+      "fixture": "following",
+      "hidden": [
+        "[data-test-selector=\"recommended-channel\"]",
+        "[data-test-selector=\"similarity-channel\"]",
+        "nav#side-nav a[href^=\"/directory/category/\"]",
+        "[data-test-selector=\"shelf-card-selector\"]",
+        "[data-a-target=\"browse-link\"]"
+      ],
+      "visible": [
+        "a[data-a-id=\"followed-channel-0\"]",
+        "[data-a-target=\"tray-search-input\"]",
+        "[data-a-target=\"whisper-box-button\"]",
+        "[data-a-target=\"following-link\"]",
+        "[data-a-target=\"live-channels-header\"]",
+        "[aria-labelledby=\"h1live\"] article",
+        "[data-a-target=\"following-live-tab\"]"
+      ]
+    },
+    {
+      "name": "front page shelves and carousel",
+      "url": "https://www.twitch.tv/",
+      "fixture": "front",
+      "hidden": [
+        "[data-a-target=\"front-page-carousel\"]",
+        "[data-a-target=\"front-page-main-content\"]",
+        "[data-test-selector=\"recommended-channel\"]"
+      ],
+      "visible": [
+        "a[data-a-id=\"followed-channel-0\"]",
+        "[data-a-target=\"tray-search-input\"]",
+        "[data-a-target=\"whisper-box-button\"]",
+        "[data-a-target=\"following-link\"]"
+      ]
+    },
+    {
+      "name": "browse directory",
+      "url": "https://www.twitch.tv/directory",
+      "fixture": "directory",
+      "hidden": [
+        "[data-a-target=\"root-scroller\"]"
+      ],
+      "visible": [
+        "[data-a-target=\"tray-search-input\"]",
+        "a[data-a-id=\"followed-channel-1\"]"
+      ]
+    },
+    {
+      "name": "category page",
+      "url": "https://www.twitch.tv/directory/category/example-game",
+      "fixture": "directory",
+      "hidden": [
+        "[data-a-target=\"root-scroller\"]"
+      ],
+      "visible": [
+        "[data-a-target=\"tray-search-input\"]"
+      ]
+    },
+    {
+      "name": "search keeps results, hides people also watch",
+      "url": "https://www.twitch.tv/search?term=example",
+      "fixture": "search",
+      "hidden": [
+        ".search-result-related-live-channels__row-container"
+      ],
+      "visible": [
+        "[data-a-target=\"search-result-live-channel\"]",
+        "[data-a-target=\"search-result-video\"]",
+        "[data-a-target=\"tray-search-input\"]"
+      ]
+    },
+    {
+      "name": "offline channel keeps own videos and chat, hides suggestions and end screen",
+      "url": "https://www.twitch.tv/examplechannel",
+      "fixture": "channel-offline",
+      "hidden": [
+        "[data-a-target=\"home-shelf-title-users\"]",
+        "[data-a-target=\"video-player\"] a[href=\"/videos/2\"]",
+        "[data-test-selector=\"similarity-channel\"]"
+      ],
+      "visible": [
+        "[data-a-target=\"video-player\"] video",
+        "[data-a-target=\"home-shelf-title-vods\"] article",
+        "[data-test-selector=\"chat-room-component-layout\"]",
+        "[data-a-target=\"chat-input\"]",
+        "[data-a-target=\"follow-button\"]",
+        "[data-a-target=\"channel-home-tab-Videos\"]"
+      ]
+    },
+    {
+      "name": "clip page plays the clip without the swipe feed",
+      "url": "https://www.twitch.tv/examplechannel/clip/ExampleClipSlug",
+      "fixture": "clip",
+      "hidden": [
+        "button[data-a-target=\"clip-feed-next-button\"]",
+        "button[data-a-target=\"clip-feed-previous-button\"]",
+        "[class*=\"dimmed--\"]"
+      ],
+      "visible": [
+        "section[aria-label=\"Clips\"] video",
+        "section[aria-label=\"Clips\"] h1",
+        "button[data-a-target=\"clip-feed-share-button\"]"
+      ]
+    },
+    {
+      "name": "mobile home shelves",
+      "url": "https://m.twitch.tv/",
+      "fixture": "mobile-home",
+      "hidden": [
+        "main#page-main-content-wrapper div[role=\"list\"]",
+        "a[href=\"/directory\"]"
+      ],
+      "visible": [
+        "a[role=\"tab\"][href=\"/directory/following\"]",
+        "a[href=\"/search\"]"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "signedIn": [
+    "[data-e2e=\"profile-icon\"]",
+    "[data-e2e=\"nav-profile\"]"
+  ],
+  "pages": [
+    {
+      "path": "/explore",
+      "hidden": [
+        { "label": "Explore grid videos", "selector": "a[href*=\"/video/\"]" },
+        { "label": "LIVE link", "selector": "a[href=\"/live\"]" },
+        { "label": "Explore link", "selector": "a[href=\"/explore\"]" },
+        { "label": "Short dramas link", "selector": "[data-e2e=\"nav-short-drama\"]" }
+      ],
+      "keep": [
+        { "label": "Search", "selector": "[data-e2e=\"nav-search\"]" },
+        { "label": "Following", "selector": "[data-e2e=\"nav-following\"]" }
+      ]
+    },
+    {
+      "path": "/@tiktok/video/7709593292475813141",
+      "scroll": true,
+      "action": "seekEnd",
+      "hidden": [
+        { "label": "Next videos in the swipe list", "selector": "[data-e2e=\"recommend-list-item-container\"]", "max": 1 },
+        { "label": "Explore link", "selector": "a[href=\"/explore\"]" },
+        { "label": "LIVE link", "selector": "a[href=\"/live\"]" }
+      ],
+      "keep": [
+        { "label": "The opened video", "selector": "video" },
+        { "label": "Search", "selector": "[data-e2e=\"nav-search\"]" }
+      ]
+    },
+    {
+      "path": "/@tiktok",
+      "hidden": [
+        { "label": "Suggested accounts button", "selector": "[data-e2e=\"show-suggested-accounts\"]" },
+        { "label": "Explore link", "selector": "a[href=\"/explore\"]" }
+      ],
+      "keep": [
+        { "label": "Profile", "selector": "[data-e2e=\"user-page\"]" },
+        { "label": "Videos tab", "selector": "[data-e2e=\"videos-tab\"]" }
+      ]
+    },
+    {
+      "path": "/search?q=cats",
+      "hidden": [
+        { "label": "Explore link", "selector": "a[href=\"/explore\"]" },
+        { "label": "LIVE link", "selector": "a[href=\"/live\"]" }
+      ],
+      "keep": [
+        { "label": "Search results", "selector": "#main-content-general_search" }
+      ]
+    },
+    {
+      "path": "/live",
+      "hidden": [
+        { "label": "LIVE streams", "selector": "#tiktok-live-main-container-id a[href*=\"/live\"]" }
+      ]
+    },
+    {
+      "path": "/following",
+      "signedIn": true,
+      "keep": [
+        { "label": "Following feed", "selector": "video" }
+      ]
+    }
+  ]
+}

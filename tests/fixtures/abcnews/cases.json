@@ -1,0 +1,19 @@
+{
+  "cases": [
+    {
+      "name": "article page: Top Stories hidden; the article, related stories, Just In and search stay",
+      "url": "https://www.abc.net.au/news/2026-12-09/fake-article/107000000",
+      "fixture": "article",
+      "hidden": [
+        "[data-fx=\"sidebar\"]",
+        "[data-fx=\"top\"]"
+      ],
+      "visible": [
+        "[data-component=\"ArticleHeadline\"]",
+        "[data-component=\"RelatedStories\"]",
+        "[data-fx=\"justin\"]",
+        "[data-component=\"AutoCompleteSearchBoxNext\"]"
+      ]
+    }
+  ]
+}

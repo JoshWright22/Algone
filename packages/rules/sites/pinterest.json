@@ -27,6 +27,7 @@
       "group": "Feeds",
       "class": "algorithmic",
       "selectors": [
+        "[data-test-id=\"homefeed-feed\"]",
         "[data-test-id=\"homefeed\"]",
         "[role=\"main\"] [data-test-id=\"masonry-container\"]"
       ],
@@ -49,12 +50,13 @@
     },
     {
       "id": "related",
-      "label": "Related Pins",
+      "label": "More to explore under a Pin",
       "group": "Pin page",
       "class": "algorithmic",
       "selectors": [
-        "[data-test-id=\"masonry-container\"]",
-        "[data-test-id=\"relatedPins\"]"
+        "[data-test-id=\"relatedPins\"] [data-grid-item]:not(:has([data-test-id=\"closeup-body\"])):not([data-test-id=\"closeup-body\"] *)",
+        "[data-test-id=\"closeup-container\"] [data-test-id=\"masonry-container\"] [role=\"listitem\"]:not(:has([data-test-id=\"closeup-body\"])):not([data-test-id=\"closeup-body\"] *)",
+        "[data-test-id=\"related-modules-header\"]"
       ],
       "routes": [
         "pin"
@@ -67,7 +69,8 @@
       "class": "algorithmic",
       "selectors": [
         "a[href=\"/ideas/\"]",
-        "a[href=\"/ideas\"]"
+        "a[href=\"/ideas\"]",
+        "[data-test-id=\"today-tab\"]"
       ]
     },
     {
@@ -96,6 +99,26 @@
       "path": "/ideas/",
       "selector": "input[name=\"searchBoxInput\"]",
       "label": "Search"
+    },
+    {
+      "path": "/search/pins/?q=gesture%20drawing",
+      "selector": "[data-grid-item]",
+      "label": "Search results"
+    },
+    {
+      "path": "/search/pins/?q=gesture%20drawing",
+      "selector": "input[name=\"searchBoxInput\"]",
+      "label": "Search"
+    },
+    {
+      "path": "/pin/704109723037618715/",
+      "selector": "[data-test-id=\"closeup-body\"]",
+      "label": "The Pin you opened"
+    },
+    {
+      "path": "/pin/704109723037618715/",
+      "selector": "[data-test-id=\"visual-content-container\"]",
+      "label": "The Pin's image"
     }
   ],
   "probes": [
@@ -105,12 +128,28 @@
       "expect": [
         "explore"
       ]
+    },
+    {
+      "path": "/",
+      "live": true,
+      "expect": [
+        "home"
+      ],
+      "needsLogin": true
+    },
+    {
+      "path": "/pin/704109723037618715/",
+      "live": true,
+      "expect": [
+        "related"
+      ],
+      "needsLogin": true
     }
   ],
   "walls": [],
   "verified": {
-    "date": "2026-11-13",
-    "method": "live-logged-out",
-    "notes": "Explore checked logged out. Logged-in home uses a selector from Escape the Algorithm (MIT)."
+    "date": "2026-12-08",
+    "method": "live-logged-in",
+    "notes": "Checked signed in (Firefox; the Chromium signed-in run was stopped early) on the home feed, a Pin page, search and Explore. The opened Pin sits inside the related grid, so only the other grid items are hidden. Not checked: boards, the Today tab, the mobile site."
   }
 }

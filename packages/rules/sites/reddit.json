@@ -5,7 +5,8 @@
   "hosts": [
     "www.reddit.com",
     "sh.reddit.com",
-    "new.reddit.com"
+    "new.reddit.com",
+    "old.reddit.com"
   ],
   "routes": {
     "home": [
@@ -36,6 +37,9 @@
     ],
     "explore": [
       "/explore*"
+    ],
+    "games": [
+      "/games*"
     ]
   },
   "elements": [
@@ -45,7 +49,9 @@
       "group": "Feeds",
       "class": "algorithmic",
       "selectors": [
-        "shreddit-feed"
+        "shreddit-feed",
+        "body.listing-page div.content > #siteTable",
+        "div.content > #siteTable.linklisting"
       ],
       "feed": true,
       "routes": [
@@ -59,7 +65,9 @@
       "class": "algorithmic",
       "selectors": [
         "shreddit-feed",
-        "#subgrid-container shreddit-gallery-carousel"
+        "#subgrid-container shreddit-gallery-carousel",
+        "body.listing-page div.content > #siteTable",
+        "div.content > #siteTable.linklisting"
       ],
       "routes": [
         "popular",
@@ -69,7 +77,7 @@
     },
     {
       "id": "explore",
-      "label": "Explore",
+      "label": "Explore and Games pages",
       "group": "Feeds",
       "class": "algorithmic",
       "selectors": [
@@ -77,18 +85,41 @@
         "shreddit-gallery-carousel"
       ],
       "routes": [
-        "explore"
+        "explore",
+        "games"
       ]
     },
     {
       "id": "popularNav",
-      "label": "Popular in navigation",
+      "label": "Popular and All in navigation",
       "group": "Navigation",
       "class": "algorithmic",
       "selectors": [
         "li:has(> a[href=\"/r/popular/\"])",
         "faceplate-tracker:has(a[href=\"/r/popular/\"])",
-        "a[href=\"/r/popular/\"]"
+        "a[href=\"/r/popular/\"]",
+        "#sr-header-area a[href$=\"/r/popular/\"]",
+        "#sr-header-area a[href$=\"/r/all/\"]"
+      ]
+    },
+    {
+      "id": "topNav",
+      "label": "Home, Popular, News, Explore and Games links",
+      "group": "Navigation",
+      "class": "algorithmic",
+      "selectors": [
+        "left-nav-top-section",
+        "reddit-sidebar-nav nav > left-nav-top-section"
+      ]
+    },
+    {
+      "id": "games",
+      "label": "Games in navigation",
+      "group": "Navigation",
+      "class": "algorithmic",
+      "selectors": [
+        "games-section-badge-controller",
+        "faceplate-tracker[noun=\"games_drawer\"]"
       ]
     },
     {
@@ -119,6 +150,16 @@
         "aside[aria-label*=\"popular\" i]",
         "#right-sidebar-container:has(community-recommendation)",
         "community-recommendation"
+      ]
+    },
+    {
+      "id": "relatedPosts",
+      "label": "Related posts beside a post",
+      "group": "Post page",
+      "class": "algorithmic",
+      "selectors": [
+        "aside[aria-label=\"Related Posts Section\"]",
+        "pdp-right-rail"
       ]
     },
     {
@@ -183,6 +224,21 @@
       "path": "/r/programming/",
       "selector": "shreddit-post",
       "label": "Subreddit posts"
+    },
+    {
+      "path": "/r/programming/comments/8f2lzu/",
+      "selector": "shreddit-post",
+      "label": "The post you opened"
+    },
+    {
+      "path": "/r/programming/comments/8f2lzu/",
+      "selector": "shreddit-comment-tree shreddit-comment",
+      "label": "Comments"
+    },
+    {
+      "path": "/search/?q=blender",
+      "selector": "[data-testid=\"search-sdui-post\"]",
+      "label": "Search results"
     }
   ],
   "probes": [
@@ -205,14 +261,14 @@
   "walls": [
     "#challenge-form",
     "form[action*=\"challenge\"]",
-    "html:not(:has(shreddit-app))"
+    "html:not(:has(shreddit-app, #siteTable, .commentarea))"
   ],
   "feedUrls": [
     ".rss"
   ],
   "verified": {
-    "date": "2026-11-13",
-    "method": "live-logged-out",
-    "notes": "r/popular and subreddit pages checked logged out; home sometimes served a JS challenge. Logged-in home is unverified."
+    "date": "2026-12-08",
+    "method": "live-logged-in",
+    "notes": "Signed in and logged out in Firefox Developer Edition and Chromium, with uBlock Origin: home, r/popular, r/all, news, explore, games, search, a thread (related-posts rail; it only shows logged out), a subreddit, and old.reddit.com's front page, r/popular, r/all, a thread and a subreddit. The search box's Trending dropdown did not appear in either state, so that rule is unchecked."
   }
 }

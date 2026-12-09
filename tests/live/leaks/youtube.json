@@ -1,0 +1,243 @@
+{
+  "signedIn": [
+    "#avatar-btn",
+    "ytm-topbar-menu-button-renderer img"
+  ],
+  "pages": [
+    {
+      "path": "/watch?v=aqz-KE-bpKQ",
+      "scroll": true,
+      "hidden": [
+        {
+          "label": "related videos beside the player",
+          "selector": "#secondary yt-lockup-view-model"
+        },
+        {
+          "label": "related videos beside the player (old layout)",
+          "selector": "#secondary ytd-compact-video-renderer"
+        },
+        {
+          "label": "related videos below the player",
+          "selector": "#below ytd-watch-next-secondary-results-renderer yt-lockup-view-model"
+        },
+        {
+          "label": "Shorts shelf on the watch page",
+          "selector": "ytd-watch-flexy ytd-reel-shelf-renderer"
+        },
+        {
+          "label": "Shorts links on the watch page",
+          "selector": "ytd-watch-flexy a[href^=\"/shorts/\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "Video player",
+          "selector": "#movie_player"
+        },
+        {
+          "label": "Video title",
+          "selector": "ytd-watch-metadata h1"
+        },
+        {
+          "label": "Search box",
+          "selector": "yt-searchbox"
+        }
+      ]
+    },
+    {
+      "path": "/watch?v=aqz-KE-bpKQ",
+      "action": "seekEnd",
+      "hidden": [
+        {
+          "label": "end screen video wall",
+          "selector": "#movie_player a.ytp-modern-videowall-still"
+        },
+        {
+          "label": "end screen video wall (old)",
+          "selector": ".ytp-endscreen-content a"
+        },
+        {
+          "label": "end screen cards",
+          "selector": ".ytp-ce-element"
+        },
+        {
+          "label": "autoplay countdown",
+          "selector": ".ytp-autonav-endscreen-countdown-overlay"
+        }
+      ]
+    },
+    {
+      "path": "/results?search_query=blender+tutorial",
+      "scroll": true,
+      "hidden": [
+        {
+          "label": "Shorts shelf in search",
+          "selector": "ytd-search ytd-reel-shelf-renderer"
+        },
+        {
+          "label": "Shorts grid shelf in search",
+          "selector": "ytd-search grid-shelf-view-model"
+        },
+        {
+          "label": "Shorts links in search",
+          "selector": "ytd-search a[href^=\"/shorts/\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "Search results",
+          "selector": "ytd-search ytd-video-renderer"
+        },
+        {
+          "label": "Search box",
+          "selector": "yt-searchbox"
+        }
+      ]
+    },
+    {
+      "path": "/@MrBeast",
+      "scroll": true,
+      "hidden": [
+        {
+          "label": "Shorts shelf on a channel page",
+          "selector": "ytd-browse ytd-reel-shelf-renderer"
+        },
+        {
+          "label": "Shorts links on a channel page",
+          "selector": "ytd-browse a[href^=\"/shorts/\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "Channel videos",
+          "selector": "ytd-browse a[href^=\"/watch\"]"
+        }
+      ]
+    },
+    {
+      "path": "/",
+      "hidden": [
+        {
+          "label": "videos on the home page",
+          "selector": "ytd-browse[page-subtype=\"home\"] a[href^=\"/watch\"]"
+        },
+        {
+          "label": "Shorts on the home page",
+          "selector": "ytd-browse[page-subtype=\"home\"] a[href^=\"/shorts/\"]"
+        },
+        {
+          "label": "Shorts in the side menu",
+          "selector": "ytd-guide-renderer a[title=\"Shorts\"]"
+        },
+        {
+          "label": "Shorts in the mini side menu",
+          "selector": "ytd-mini-guide-renderer a[title=\"Shorts\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "Search box",
+          "selector": "yt-searchbox"
+        }
+      ]
+    },
+    {
+      "path": "/feed/subscriptions",
+      "signedIn": true,
+      "scroll": true,
+      "hidden": [
+        {
+          "label": "Shorts in subscriptions",
+          "selector": "ytd-browse a[href^=\"/shorts/\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "Subscription videos",
+          "selector": "ytd-browse a[href^=\"/watch\"]"
+        }
+      ]
+    },
+    {
+      "path": "/hashtag/music",
+      "hidden": [
+        {
+          "label": "hashtag feed videos",
+          "selector": "ytd-browse a[href^=\"/watch\"]"
+        },
+        {
+          "label": "hashtag feed Shorts",
+          "selector": "ytd-browse a[href^=\"/shorts/\"]"
+        }
+      ]
+    },
+    {
+      "path": "/feed/trending",
+      "hidden": [
+        {
+          "label": "trending videos",
+          "selector": "ytd-browse a[href^=\"/watch\"]"
+        }
+      ]
+    },
+    {
+      "host": "m.youtube.com",
+      "path": "/",
+      "viewport": "mobile",
+      "hidden": [
+        {
+          "label": "videos on the mobile home page",
+          "selector": "ytm-browse a[href^=\"/watch\"]"
+        },
+        {
+          "label": "Shorts on the mobile home page",
+          "selector": "ytm-browse a[href^=\"/shorts/\"]"
+        }
+      ]
+    },
+    {
+      "host": "m.youtube.com",
+      "path": "/watch?v=aqz-KE-bpKQ",
+      "viewport": "mobile",
+      "scroll": true,
+      "hidden": [
+        {
+          "label": "related videos on the mobile watch page",
+          "selector": "ytm-single-column-watch-next-results-renderer ytm-video-with-context-renderer"
+        },
+        {
+          "label": "related lockups on the mobile watch page",
+          "selector": "ytm-single-column-watch-next-results-renderer ytm-item-section-renderer[section-identifier=\"related-items\"] a[href^=\"/watch\"]"
+        },
+        {
+          "label": "Shorts on the mobile watch page",
+          "selector": "ytm-single-column-watch-next-results-renderer a[href^=\"/shorts/\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "Mobile player",
+          "selector": "#player-container-id, ytm-player"
+        }
+      ]
+    },
+    {
+      "host": "m.youtube.com",
+      "path": "/results?search_query=minecraft",
+      "viewport": "mobile",
+      "scroll": true,
+      "hidden": [
+        {
+          "label": "Shorts in mobile search",
+          "selector": "ytm-search a[href^=\"/shorts/\"], ytm-section-list-renderer a[href^=\"/shorts/\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "mobile search results",
+          "selector": "ytm-video-with-context-renderer"
+        }
+      ]
+    }
+  ]
+}

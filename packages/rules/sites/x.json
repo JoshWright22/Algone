@@ -17,6 +17,9 @@
     ],
     "subscriptions": [
       "/following"
+    ],
+    "notifications": [
+      "/notifications*"
     ]
   },
   "elements": [
@@ -26,14 +29,17 @@
       "group": "Feeds",
       "class": "algorithmic",
       "selectors": [
-        "[data-testid=\"primaryColumn\"] [aria-label*=\"Timeline\"]:has([data-testid=\"tweet\"])"
+        "[data-testid=\"primaryColumn\"]:has([role=\"tablist\"] > [role=\"presentation\"]:first-child > [role=\"tab\"][aria-selected=\"true\"]) [aria-label*=\"Timeline\"]:has([data-testid=\"tweet\"])",
+        "[data-testid=\"primaryColumn\"]:has([role=\"tablist\"] > [role=\"presentation\"]:first-child > [role=\"tab\"][aria-selected=\"true\"]) section:has([data-testid=\"cellInnerDiv\"])",
+        "#react-root:has([data-testid=\"TopNavBar\"] [role=\"tablist\"] > [role=\"presentation\"]:first-child > [role=\"tab\"][aria-selected=\"true\"]) [data-testid=\"primaryColumn\"] [aria-label*=\"Timeline\"]:has([data-testid=\"tweet\"])",
+        "body:has([data-testid=\"TopNavBar\"] [role=\"tablist\"] > [role=\"presentation\"]:first-child > [role=\"tab\"][aria-selected=\"true\"]) [data-testid=\"primaryColumn\"] section:has([data-testid=\"cellInnerDiv\"])"
       ],
       "feed": true,
       "routes": [
         "home"
       ],
       "effect": "selectTab",
-      "effectSelector": "[data-testid=\"primaryColumn\"] [role=\"tablist\"] [role=\"tab\"][aria-selected=\"false\"]"
+      "effectSelector": "[role=\"tablist\"] > [role=\"presentation\"]:nth-child(2) > [role=\"tab\"][aria-selected=\"false\"]"
     },
     {
       "id": "exploreFeed",
@@ -41,7 +47,9 @@
       "group": "Feeds",
       "class": "algorithmic",
       "selectors": [
-        "[data-testid=\"primaryColumn\"] section"
+        "[data-testid=\"primaryColumn\"] section",
+        "[data-testid=\"primaryColumn\"] [aria-label=\"Timeline: Explore\"]",
+        "[data-testid=\"primaryColumn\"] [role=\"tablist\"]:has(a[href^=\"/explore/tabs/\"])"
       ],
       "routes": [
         "explore"
@@ -54,16 +62,21 @@
       "class": "algorithmic",
       "selectors": [
         "[data-testid=\"sidebarColumn\"] section:has([data-testid=\"trend\"])",
-        "[data-testid=\"sidebarColumn\"] [aria-label*=\"Timeline: Trending\"]"
+        "[data-testid=\"sidebarColumn\"] [aria-label*=\"Timeline: Trending\"]",
+        "[data-testid=\"sidebarColumn\"] [data-testid=\"news_sidebar\"]",
+        "[data-testid=\"sidebarColumn\"] [data-testid$=\"_scores_sidebar\"]",
+        "[data-testid=\"sidebarColumn\"] div:has(> [aria-label*=\"Timeline: Trending\"])"
       ]
     },
     {
       "id": "whoToFollow",
-      "label": "Who to follow",
+      "label": "Who to follow and Relevant people",
       "group": "Sidebar",
       "class": "algorithmic",
       "selectors": [
-        "[data-testid=\"sidebarColumn\"] aside:has([data-testid=\"UserCell\"])"
+        "[data-testid=\"sidebarColumn\"] aside:has([data-testid=\"UserCell\"])",
+        "aside[aria-label=\"Who to follow\"]",
+        "aside[aria-label=\"Relevant people\"]"
       ]
     },
     {
@@ -72,7 +85,8 @@
       "group": "Navigation",
       "class": "algorithmic",
       "selectors": [
-        "a[data-testid=\"AppTabBar_Explore_Link\"]"
+        "a[data-testid=\"AppTabBar_Explore_Link\"]",
+        "nav a[href=\"/explore\"]"
       ]
     },
     {
@@ -82,7 +96,47 @@
       "class": "algorithmic",
       "selectors": [
         "a[href=\"/i/grok\"]",
-        "div[data-testid=\"GrokDrawer\"]"
+        "div[data-testid=\"GrokDrawer\"]",
+        "nav a[href^=\"/i/grok\"]"
+      ]
+    },
+    {
+      "id": "discoverMore",
+      "label": "Discover more under a post",
+      "group": "Feeds",
+      "class": "algorithmic",
+      "selectors": [
+        "[aria-label=\"Timeline: Conversation\"] [data-testid=\"cellInnerDiv\"]:has(h2)",
+        "[aria-label=\"Timeline: Conversation\"] [data-testid=\"cellInnerDiv\"]:has(h2) ~ [data-testid=\"cellInnerDiv\"]",
+        "[aria-label*=\"Conversation\"] [data-testid=\"cellInnerDiv\"]:has([role=\"heading\"][aria-level=\"2\"]) ~ [data-testid=\"cellInnerDiv\"]"
+      ],
+      "routes": null
+    },
+    {
+      "id": "timelineSuggestions",
+      "label": "Suggested accounts in the timeline",
+      "group": "Feeds",
+      "class": "algorithmic",
+      "selectors": [
+        "[aria-label=\"Timeline: Your Home Timeline\"] [data-testid=\"cellInnerDiv\"]:has([data-testid=\"UserCell\"])",
+        "[aria-label=\"Timeline: Your Home Timeline\"] [data-testid=\"cellInnerDiv\"]:has(a[href^=\"/i/connect_people\"])"
+      ],
+      "routes": [
+        "home"
+      ]
+    },
+    {
+      "id": "notificationPicks",
+      "label": "Recommended posts in notifications",
+      "group": "Feeds",
+      "class": "algorithmic",
+      "selectors": [
+        "[aria-label=\"Timeline: Notifications\"] [data-testid=\"cellInnerDiv\"]:has(svg path[d^=\"M22.99 11.295\"])",
+        "[data-testid=\"cellInnerDiv\"]:has([data-testid=\"notification\"] svg path[d^=\"M22.99 11.295\"])",
+        "[aria-label=\"Timeline: Notifications\"] [data-testid=\"cellInnerDiv\"]:has(svg path[d^=\"M16.161 3.55\"])"
+      ],
+      "routes": [
+        "notifications"
       ]
     },
     {
@@ -92,7 +146,9 @@
       "class": "algorithmic",
       "selectors": [
         "a[href=\"/i/premium_sign_up\"]",
-        "[data-testid=\"super-upsell-UpsellCardRenderProperties\"]"
+        "[data-testid=\"super-upsell-UpsellCardRenderProperties\"]",
+        "aside[aria-label=\"Subscribe to Premium\"]",
+        "[data-testid=\"premium-signup-tab\"]"
       ]
     },
     {
@@ -150,6 +206,21 @@
       "path": "/home",
       "selector": "[data-testid=\"tweetTextarea_0\"]",
       "label": "Compose box"
+    },
+    {
+      "path": "/search?q=weather&src=typed_query",
+      "selector": "[aria-label=\"Timeline: Search timeline\"]",
+      "label": "Search results"
+    },
+    {
+      "path": "/jack/status/20",
+      "selector": "[aria-label=\"Timeline: Conversation\"] article[data-testid=\"tweet\"]",
+      "label": "The opened post"
+    },
+    {
+      "path": "/notifications",
+      "selector": "[aria-label=\"Timeline: Notifications\"]",
+      "label": "Notifications"
     }
   ],
   "probes": [
@@ -157,7 +228,24 @@
       "path": "/home",
       "live": true,
       "expect": [
-        "forYou"
+        "trends",
+        "whoToFollow"
+      ],
+      "needsLogin": true
+    },
+    {
+      "path": "/explore",
+      "live": true,
+      "expect": [
+        "exploreFeed"
+      ],
+      "needsLogin": true
+    },
+    {
+      "path": "/jack/status/20",
+      "live": true,
+      "expect": [
+        "whoToFollow"
       ],
       "needsLogin": true
     }
@@ -167,8 +255,8 @@
     "input[autocomplete=\"username\"]"
   ],
   "verified": {
-    "date": "2026-10-31",
-    "method": "unverified",
-    "notes": "x.com rendered blank to a logged-out headless browser. Test IDs read from Control Panel for Twitter (MIT). Needs the logged-in check."
+    "date": "2026-12-08",
+    "method": "live-logged-in",
+    "notes": "Passed signed in, in Firefox and Chromium with uBlock Origin: home (For you switched to Following; the Following timeline, search, compose and messages stay), the phone layout and mobile.x.com, Explore, an opened post, search, notifications and messages. Detectors were confirmed to fire without Algone. 'Discover more' under a post was not present on the checked post; a hand-built fixture covers it. Logged out, X serves a login wall."
   }
 }

@@ -1,0 +1,76 @@
+{
+  "signedIn": [
+    "[data-test-id=\"header-profile\"]",
+    "[data-test-id=\"header-accounts-options-button\"]"
+  ],
+  "pages": [
+    {
+      "path": "/",
+      "signedIn": true,
+      "hidden": [
+        {
+          "label": "home feed Pins",
+          "selector": "[role=\"main\"] [role=\"listitem\"] a[href^=\"/pin/\"]"
+        },
+        {
+          "label": "Explore link",
+          "selector": "a[href=\"/ideas\"], a[href=\"/ideas/\"], a[href^=\"/today\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "Search box",
+          "selector": "input[name=\"searchBoxInput\"], [data-test-id=\"search-box-input\"]"
+        }
+      ]
+    },
+    {
+      "path": "/pin/704109723037618715/",
+      "signedIn": true,
+      "scroll": true,
+      "hidden": [
+        {
+          "label": "More to explore (other Pins under the one you opened)",
+          "selector": "[role=\"listitem\"]:not(:has([data-test-id=\"closeup-body\"])):not([data-test-id=\"closeup-body\"] *) a[href^=\"/pin/\"]"
+        },
+        {
+          "label": "Explore link",
+          "selector": "a[href=\"/ideas\"], a[href=\"/ideas/\"], a[href^=\"/today\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "The Pin you opened",
+          "selector": "[data-test-id=\"closeup-body\"]"
+        },
+        {
+          "label": "The Pin's image",
+          "selector": "[data-test-id=\"visual-content-container\"], [data-test-id=\"closeup-image\"]"
+        },
+        {
+          "label": "Search box",
+          "selector": "input[name=\"searchBoxInput\"], [data-test-id=\"search-box-input\"]"
+        }
+      ]
+    },
+    {
+      "path": "/search/pins/?q=gesture%20drawing",
+      "hidden": [
+        {
+          "label": "Explore link",
+          "selector": "a[href=\"/ideas\"], a[href=\"/ideas/\"], a[href^=\"/today\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "Search results",
+          "selector": "[data-grid-item]"
+        },
+        {
+          "label": "Search box",
+          "selector": "input[name=\"searchBoxInput\"], [data-test-id=\"search-box-input\"]"
+        }
+      ]
+    }
+  ]
+}

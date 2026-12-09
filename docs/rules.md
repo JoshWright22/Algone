@@ -74,13 +74,20 @@ A published selector is rejected if it contains `{`, `}`, `<`, `@`, `url(`, a ba
    npx playwright test --project=e2e
    ```
 
-5. Check the real site:
+5. Check the real site, in Chromium and in Firefox:
 
    ```sh
    node tests/live/run.mjs --site <site>
+   node tests/firefox/live.mjs --site <site>          # FIREFOX_BIN=<firefox.exe>
+   node tests/firefox/live.mjs --signed-in --accept-signout --sites <site>   # may sign you out
+   node tests/firefox/live.mjs --plain --site <site>  # without Algone: do the leak checks see anything?
    ```
 
-   Each line says `pass`, `broken`, or `inconclusive`. Inconclusive means a login, bot, or error page was served, so it says nothing about your change.
+   Each line says `pass`, `broken`, or `inconclusive`. Inconclusive means a login, bot, or error page was served, so it says nothing about your change. Results are also written as JSON under `test-results/`.
+
+   Every test browser is muted and runs uBlock Origin (`tests/live/browsers.mjs`), and cannot reach the published rules file, so the checks test the rules in your checkout. `--signed-in` copies only the named sites' cookies and site storage from a signed-in Firefox profile (`--from <dir>`, or `cookie_profile` in `%LOCALAPPDATA%\Algone\personal.json`) into a throwaway profile, deletes it afterwards, and never prints or saves what it copied. Sites can end a session they see from a new browser, so a signed-in run may sign you out of your real browser; that is why it also needs `--accept-signout`.
+
+   Besides the probes, each site can have leak checks in `tests/live/leaks/<site>.json`: pages a mode allows (a video, a post, search) with detectors for every way back to a feed (sidebars, end screens, autoplay, Shorts, trending links). A visible match fails the check and prints where it sits, so a repair knows what to hide.
 6. Update `verified` to match what you actually ran.
 7. Open a PR. After it merges and CI passes, `pages.yml` publishes the rules.
 
@@ -92,7 +99,7 @@ After publishing an overlay, plan a store release: see `docs/release.md`.
 
 ## Fixtures
 
-Fixtures are saved pages in `tests/fixtures/<site>/`, used by the browser tests. There are three kinds.
+Fixtures are saved pages in `tests/fixtures/<site>/`, used by the browser tests. `tests/fixtures/<site>/cases.json` lists pages, the fixture each serves, and selectors that must be hidden or stay visible there; `tests/e2e/cases.spec.ts` runs them. There are three kinds of fixture.
 
 | Kind | Where it comes from | What it proves |
 |---|---|---|

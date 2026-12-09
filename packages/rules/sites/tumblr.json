@@ -57,6 +57,26 @@
       ]
     },
     {
+      "id": "moreLikeThis",
+      "label": "More like this beside a post",
+      "group": "Post page",
+      "class": "algorithmic",
+      "selectors": [
+        "div:has(> div > h1):has(> div > a[role=\"link\"] figure)",
+        "div:has(> div > h1):has(> div > a[href*=\".tumblr.com/post/\"])"
+      ]
+    },
+    {
+      "id": "blogRecs",
+      "label": "Check these out (recommended blogs)",
+      "group": "Sidebar",
+      "class": "algorithmic",
+      "selectors": [
+        "div:has(> ul[aria-label=\"Check these out\"])",
+        "ul[aria-label=\"Check these out\"]"
+      ]
+    },
+    {
       "id": "exploreNav",
       "label": "Explore in navigation",
       "group": "Navigation",
@@ -82,6 +102,16 @@
       "path": "/",
       "selector": "a[aria-label=\"Home\"]",
       "label": "Home link"
+    },
+    {
+      "path": "/jookpubstock/835242409765093376",
+      "selector": "[data-testid=\"timelinePosts\"] article",
+      "label": "The post"
+    },
+    {
+      "path": "/search/figure%20drawing",
+      "selector": "main article",
+      "label": "Search results"
     }
   ],
   "probes": [
@@ -98,12 +128,20 @@
       "expect": [
         "explore"
       ]
+    },
+    {
+      "path": "/jookpubstock/835242409765093376",
+      "live": true,
+      "expect": [
+        "moreLikeThis",
+        "blogRecs"
+      ]
     }
   ],
   "walls": [],
   "verified": {
-    "date": "2026-11-13",
+    "date": "2026-12-08",
     "method": "unverified",
-    "notes": "tests/live passed logged out on the home page (which shows the trending timeline) and Explore. Marked unverified because the signed-in dashboard, the main target, was not seen; its For You tab is assumed to use the same timeline markup. The Following tab is left visible when its own URL is used, as a subscriptions list."
+    "notes": "tests/live passed logged out on the home page, Explore, search and a post page (More like this, Check these out). Marked unverified because the signed-in dashboard, the main target, was not seen."
   }
 }

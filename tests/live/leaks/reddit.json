@@ -1,0 +1,196 @@
+{
+  "signedIn": [
+    "#expand-user-drawer-button",
+    "faceplate-tracker[noun=\"user_menu\"]",
+    "body.loggedin"
+  ],
+  "pages": [
+    {
+      "path": "/r/programming/comments/8f2lzu/",
+      "scroll": true,
+      "hidden": [
+        {
+          "label": "related posts beside a post",
+          "selector": "aside a[href*=\"/comments/\"]:not([href*=\"/8f2lzu/\"])"
+        },
+        {
+          "label": "Popular link",
+          "selector": "a[href=\"/r/popular/\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "The post",
+          "selector": "shreddit-post"
+        },
+        {
+          "label": "Search box",
+          "selector": "reddit-search-large"
+        }
+      ]
+    },
+    {
+      "path": "/r/programming/comments/8f2lzu/",
+      "signedIn": true,
+      "hidden": [
+        {
+          "label": "Popular, News, Explore or Games links",
+          "selector": "left-nav-top-section"
+        },
+        {
+          "label": "Games drawer",
+          "selector": "games-section-badge-controller a"
+        }
+      ]
+    },
+    {
+      "path": "/search/?q=blender",
+      "hidden": [
+        {
+          "label": "Popular, News, Explore or Games links",
+          "selector": "left-nav-top-section"
+        }
+      ],
+      "keep": [
+        {
+          "label": "Search results",
+          "selector": "[data-testid=\"search-sdui-post\"]"
+        }
+      ],
+      "signedIn": true
+    },
+    {
+      "path": "/",
+      "hidden": [
+        {
+          "label": "posts on the home page",
+          "selector": "shreddit-feed shreddit-post"
+        }
+      ]
+    },
+    {
+      "path": "/?feed=home",
+      "signedIn": true,
+      "hidden": [
+        {
+          "label": "posts on the signed-in home page",
+          "selector": "shreddit-feed shreddit-post"
+        }
+      ]
+    },
+    {
+      "path": "/r/popular/",
+      "hidden": [
+        {
+          "label": "posts on r/popular",
+          "selector": "shreddit-feed shreddit-post"
+        }
+      ]
+    },
+    {
+      "path": "/r/all/",
+      "hidden": [
+        {
+          "label": "posts on r/all",
+          "selector": "shreddit-feed shreddit-post"
+        }
+      ]
+    },
+    {
+      "path": "/explore/",
+      "hidden": [
+        {
+          "label": "Explore communities",
+          "selector": "#main-content a[href^=\"/r/\"]"
+        }
+      ]
+    },
+    {
+      "path": "/games/",
+      "hidden": [
+        {
+          "label": "Games page",
+          "selector": "#main-content a"
+        }
+      ]
+    },
+    {
+      "path": "/news/",
+      "hidden": [
+        {
+          "label": "News feed",
+          "selector": "shreddit-feed shreddit-post"
+        }
+      ]
+    },
+    {
+      "host": "old.reddit.com",
+      "path": "/",
+      "hidden": [
+        {
+          "label": "posts on the old Reddit front page",
+          "selector": "#siteTable > .thing"
+        },
+        {
+          "label": "Popular and All links in the old header",
+          "selector": "#sr-header-area a[href$=\"/r/popular/\"], #sr-header-area a[href$=\"/r/all/\"]"
+        }
+      ],
+      "keep": [
+        {
+          "label": "old Reddit search",
+          "selector": "#search input[name=\"q\"]"
+        }
+      ],
+      "signedIn": true
+    },
+    {
+      "host": "old.reddit.com",
+      "path": "/r/popular/",
+      "hidden": [
+        {
+          "label": "posts on old r/popular",
+          "selector": "#siteTable > .thing"
+        }
+      ],
+      "signedIn": true
+    },
+    {
+      "host": "old.reddit.com",
+      "path": "/r/all/",
+      "hidden": [
+        {
+          "label": "posts on old r/all",
+          "selector": "#siteTable > .thing"
+        }
+      ],
+      "signedIn": true
+    },
+    {
+      "host": "old.reddit.com",
+      "path": "/r/programming/comments/8f2lzu/",
+      "keep": [
+        {
+          "label": "the post on old Reddit",
+          "selector": "#siteTable > .thing"
+        },
+        {
+          "label": "comments on old Reddit",
+          "selector": ".commentarea"
+        }
+      ],
+      "signedIn": true
+    },
+    {
+      "host": "old.reddit.com",
+      "path": "/r/programming/",
+      "keep": [
+        {
+          "label": "a subreddit on old Reddit",
+          "selector": "#siteTable > .thing"
+        }
+      ],
+      "signedIn": true
+    }
+  ]
+}

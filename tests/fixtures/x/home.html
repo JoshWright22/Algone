@@ -1,14 +1,35 @@
 <!-- hand-built -->
 <!doctype html><html><head><title>Fixture</title></head><body>
-<a data-testid="AppTabBar_Explore_Link" href="/explore">Explore</a>
-<a data-testid="AppTabBar_DirectMessage_Link" href="/messages">Messages</a>
+<nav role="navigation" aria-label="Primary">
+  <a data-testid="AppTabBar_Home_Link" href="/home">Home</a>
+  <a data-testid="AppTabBar_Explore_Link" href="/explore">Explore</a>
+  <a data-testid="AppTabBar_Notifications_Link" href="/notifications">Notifications</a>
+  <a data-testid="AppTabBar_DirectMessage_Link" href="/messages">Messages</a>
+  <a href="/i/grok">Grok</a>
+  <a href="/i/premium_sign_up">Premium</a>
+</nav>
 <main><div data-testid="primaryColumn">
-  <div role="tablist"><div role="tab" aria-selected="true">For you</div><div role="tab" aria-selected="false">Following</div></div>
+  <div role="tablist" data-testid="ScrollSnap-List">
+    <div role="presentation"><div role="tab" aria-selected="true">For you</div></div>
+    <div role="presentation"><div role="tab" aria-selected="false">Following</div></div>
+  </div>
   <div data-testid="tweetTextarea_0" contenteditable="true">What is happening</div>
-  <div aria-label="Timeline: Your Home Timeline"><article data-testid="tweet"><div data-testid="tweetText">A post</div></article></div>
+  <section aria-labelledby="h1-tl"><h1 id="h1-tl">Your Home Timeline</h1>
+    <div aria-label="Timeline: Your Home Timeline"><div>
+      <div data-testid="cellInnerDiv"><article data-testid="tweet"><div data-testid="tweetText">A sample post</div></article></div>
+      <div data-testid="cellInnerDiv"><div data-testid="UserCell">Sample suggested account</div></div>
+    </div></div>
+  </section>
 </div>
 <div data-testid="sidebarColumn">
-  <input data-testid="SearchBox_Search_Input">
-  <section><div data-testid="trend">Trend</div></section>
-  <aside><div data-testid="UserCell">Someone</div></aside>
-</div></main></body></html>
+  <form role="search"><input data-testid="SearchBox_Search_Input" placeholder="Search"></form>
+  <aside aria-label="Subscribe to Premium" role="complementary"><a href="/i/premium_sign_up">Subscribe</a></aside>
+  <div data-testid="news_sidebar"><h2>Today's News</h2><div>Sample headline</div></div>
+  <div data-testid="nfl_scores_sidebar">Sample scores</div>
+  <section aria-labelledby="h2-tr"><h2 id="h2-tr">What's happening</h2>
+    <div aria-label="Timeline: Trending now"><div data-testid="trend">Sample trend</div></div>
+  </section>
+  <aside aria-label="Who to follow" role="complementary"><div data-testid="UserCell">Sample account</div></aside>
+</div></main>
+<div data-testid="GrokDrawer">Grok</div>
+</body></html>

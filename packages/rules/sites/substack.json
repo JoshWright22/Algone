@@ -105,8 +105,8 @@
     "/feed"
   ],
   "verified": {
-    "date": "2026-10-31",
-    "method": "unverified",
-    "notes": "Logged-out home is a marketing page. Class fragments are unconfirmed. Tier 2."
+    "date": "2026-12-08",
+    "method": "live-logged-out",
+    "notes": "Logged out, substack.com/ now shows a notes and posts feed; it was hidden and the detectors confirmed it in Firefox and Chromium. The signed-in home and inbox were not seen."
   }
 }

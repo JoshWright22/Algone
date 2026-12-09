@@ -1,0 +1,20 @@
+<!-- hand-built -->
+<!doctype html><html><head><title>Fixture</title></head><body class="logged-in">
+<header aria-label="Global navigation menu">
+  <button aria-label="Open quick search dialog, type / to search">Search</button>
+  <a href="/issues">Issues</a><a href="/pulls">Pull requests</a>
+</header>
+<div class="application-main">
+  <aside class="feed-left-sidebar" aria-label="Dashboard menu"><a href="/example/repo">example/repo</a></aside>
+  <main>
+    <h1 class="sr-only">Dashboard</h1>
+    <h2 class="sr-only">Recent activity</h2>
+    <div>
+      <turbo-frame id="conduit-feed-frame" class="js-for-you-feed-items">
+        <article id="feed-item-1" class="js-feed-item-component" data-fx="item"><h3>Fake user released v1.0</h3></article>
+        <article id="feed-item-0" class="js-feed-item-component" data-fx="item"><h3>Trending repositories</h3><a href="/trending">See more</a></article>
+      </turbo-frame>
+    </div>
+  </main>
+</div>
+</body></html>

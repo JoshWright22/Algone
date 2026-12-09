@@ -1,20 +1,41 @@
-// Checks rules against the real sites. Results are pass, broken, or inconclusive.
-//   npm run test:live                     logged out
-//   npm run check:logged-in -- --profile <dir>   a profile you signed in to, on your machine
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+// Checks rules against the real sites in Chromium. Results are pass, broken, or inconclusive.
+// Every browser is muted and runs uBlock Origin (tests/live/browsers.mjs).
+// Each page is opened twice: without Algone (do the feed selectors still match?) and with it
+// (is the feed hidden, does protected UI stay, do the leak checks in leaks/ find a way back
+// to a feed?).
+//
+//   npm run test:live                                   logged out
+//   node tests/live/run.mjs --signed-in [--from <firefox profile>] [--sites youtube,reddit]
+//       imports the chosen sites' cookies from a signed-in Firefox profile (default:
+//       cookie_profile in %LOCALAPPDATA%\Algone\personal.json) into throwaway profiles
+//   npm run check:logged-in -- --profile <dir>          a Chromium profile you signed in to
+//
+// Writes <out>/results.json (default test-results/live, or test-results/live-signed-in).
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { chromium, devices } from "playwright";
+import {
+  groupsFor, inspectInPage, judgePage, muteInPage, planSite, PLAY_BUTTONS, scrollInPage, seekEndInPage, siteOutcome,
+  SIGNED_IN_DEFAULT,
+} from "./checks.mjs";
+import { chromiumArgs, MUTED_ARGS } from "./browsers.mjs";
+import { makeSignedInProfile } from "./profile.mjs";
 import { KEEP_ATTRS, snapshotInPage } from "./sanitize.mjs";
 import { loadSites } from "./sites.mjs";
 
 const { values: args } = parseArgs({
   options: {
     "logged-in": { type: "boolean", default: false },
+    "signed-in": { type: "boolean", default: false },
+    "accept-signout": { type: "boolean", default: false },
     profile: { type: "string" },
-    out: { type: "string", default: "test-results/live" },
+    from: { type: "string" },
+    out: { type: "string" },
     site: { type: "string" },
+    sites: { type: "string" },
+    viewport: { type: "string" },
     "simulate-break": { type: "string" },
   },
 });
@@ -24,14 +45,31 @@ if (!existsSync(EXT)) {
   console.error("Build first: node apps/extension/scripts/build.mjs --target chrome --test --out-dir apps/extension/dist-test");
   process.exit(2);
 }
-const loggedIn = args["logged-in"];
-if (loggedIn && !args.profile) {
+const viaProfile = args["logged-in"];
+if (viaProfile && !args.profile) {
   console.error("--logged-in needs --profile <dir>, a browser profile you have signed in to.");
   process.exit(2);
 }
+const signedIn = viaProfile || args["signed-in"];
+// Copied session cookies used from a new browser can make a site end the real session
+// (on 2026-12-08 a signed-in run was followed by a sign-out). So a signed-in run must be
+// asked for twice.
+if (args["signed-in"] && !args["accept-signout"]) {
+  console.error("--signed-in can sign you out of the real browser. Add --accept-signout to run it anyway.");
+  process.exit(2);
+}
+const wanted = (args.sites ?? args.site ?? "").split(",").filter(Boolean);
+const sites = loadSites().filter((s) => (wanted.length ? wanted.includes(s.id) : !args["signed-in"] || SIGNED_IN_DEFAULT.includes(s.id)));
+const outDir = args.out ?? (signedIn ? "test-results/live-signed-in" : "test-results/live");
+mkdirSync(outDir, { recursive: true });
 
-const sites = loadSites().filter((s) => !args.site || s.id === args.site);
-mkdirSync(args.out, { recursive: true });
+let copied;
+if (args["signed-in"]) copied = await makeSignedInProfile({ from: args.from, sites: sites.map((s) => s.id) });
+
+// Some sites refuse a browser that calls itself HeadlessChrome, so send the plain name.
+const probe = await chromium.launch({ channel: "chromium", headless: true, args: MUTED_ARGS });
+const userAgent = (await (await probe.newPage()).evaluate(() => navigator.userAgent)).replace("HeadlessChrome", "Chrome");
+await probe.close();
 
 /** A site can redirect while it is being read, so a lost page gets one more try. */
 async function settled(page, read) {
@@ -45,120 +83,130 @@ async function settled(page, read) {
   }
 }
 
-const anyMatch = (page, selectors) =>
-  settled(page, () => page.evaluate((list) => list.some((s) => {
-    try { return !!document.querySelector(s); } catch { return false; }
-  }), selectors));
-
-const visible = (page, selectors) =>
-  settled(page, () => page.evaluate((list) => list.some((s) => {
-    try {
-      return [...document.querySelectorAll(s)].some((e) => e.getClientRects().length > 0);
-    } catch { return false; }
-  }), selectors));
-
-async function open(context, url) {
-  const page = await context.newPage();
+async function open(context, url, page) {
+  const tab = await context.newPage();
   try {
-    const res = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 30_000 });
-    await page.waitForTimeout(5000);
-    return { page, status: res?.status() ?? 0 };
+    const res = await tab.goto(url, { waitUntil: "domcontentloaded", timeout: 30_000 });
+    await tab.waitForTimeout(5000);
+    if (page?.scroll) await settled(tab, () => tab.evaluate(scrollInPage));
+    return { page: tab, status: res?.status() ?? 0 };
   } catch (e) {
-    return { page, status: 0, error: String(e).slice(0, 120) };
+    return { page: tab, status: 0, error: String(e).split("\n")[0].slice(0, 120) };
   }
 }
 
-async function runProbe(site, probe, ctxPlain, ctxExt) {
-  const url = `https://${site.hosts[0]}${probe.path}`;
-  const plain = await open(ctxPlain, url);
-  const wall = site.walls.length ? await anyMatch(plain.page, site.walls) : false;
-  if (plain.error || plain.status >= 400 || plain.status === 0 || wall) {
-    const reason = plain.error ?? (wall ? "login or bot wall" : `HTTP ${plain.status}`);
-    await plain.page.close();
-    return { path: probe.path, outcome: "inconclusive", reason };
-  }
-  const problems = [];
-  if (probe.needsLogin && !loggedIn) {
-    const found = await Promise.all(probe.expect.map((id) => anyMatch(plain.page, site.elements.find((e) => e.id === id).selectors)));
-    if (!found.every(Boolean)) {
-      await plain.page.close();
-      return { path: probe.path, outcome: "inconclusive", reason: "the feed needs a login" };
-    }
-  }
-  for (const id of probe.expect) {
-    const el = site.elements.find((e) => e.id === id);
-    const selectors = el.selectors.map((s) => (args["simulate-break"] === site.id ? `${s}-simulated-break` : s));
-    if (!(await anyMatch(plain.page, selectors))) problems.push(`${id}: no selector matches`);
-  }
-  const hidden = await open(ctxExt, url);
-  for (const id of probe.expect) {
-    const el = site.elements.find((e) => e.id === id);
-    if (el.class === "algorithmic" && (await visible(hidden.page, el.selectors))) {
-      problems.push(`${id}: still visible with Algone on`);
-    }
-  }
-  for (const p of site.protected) {
-    if (p.path !== probe.path) continue;
-    // A control the site itself keeps collapsed is not something Algone hid.
-    const shown = await visible(plain.page, [p.selector]);
-    if (shown && !(await visible(hidden.page, [p.selector]))) problems.push(`${p.label}: hidden by Algone`);
-  }
+const breakSelectors = (site, groups) => {
+  if (args["simulate-break"] !== site.id) return groups;
+  return Object.fromEntries(Object.entries(groups).map(([k, v]) => [k, k.startsWith("el:") ? v.map((s) => `${s}-simulated-break`) : v]));
+};
+
+async function runPage(site, page, ctxPlain, ctxExt) {
+  const url = `https://${page.host}${page.path}`;
+  const groups = groupsFor(site, page, { signedIn });
+  const needPlain = page.expect.length > 0 || page.protect.length > 0 || page.keep.length > 0;
+  let plainSeen;
   let snapshot;
-  if (problems.length) {
-    snapshot = await plain.page.evaluate(snapshotInPage, { keep: KEEP_ATTRS, loggedIn });
+  if (needPlain) {
+    const plain = await open(ctxPlain, url, page);
+    if (plain.error || plain.status >= 400 || plain.status === 0) {
+      await plain.page.close();
+      return { outcome: "inconclusive", reasons: [plain.error ?? `HTTP ${plain.status}`] };
+    }
+    plainSeen = await settled(plain.page, () => plain.page.evaluate(inspectInPage, breakSelectors(site, groups)));
+    if (page.expect.some((id) => !plainSeen[`el:${id}`].found) && !plainSeen.wall?.found) {
+      snapshot = await plain.page.evaluate(snapshotInPage, { keep: KEEP_ATTRS, loggedIn: signedIn }).catch(() => undefined);
+    }
+    await plain.page.close();
   }
-  await plain.page.close();
-  await hidden.page.close();
-  return { path: probe.path, outcome: problems.length ? "broken" : "pass", reason: problems.join("; "), snapshot };
+  const ext = await open(ctxExt, url, page);
+  try {
+    if (ext.error || ext.status >= 400 || ext.status === 0) {
+      return { outcome: "inconclusive", reasons: [ext.error ?? `HTTP ${ext.status}`] };
+    }
+    if (page.action === "seekEnd") {
+      // Muted first, then a real click: autoplay is blocked, and a click is a user gesture.
+      await ext.page.evaluate(muteInPage).catch(() => {});
+      await ext.page.locator(PLAY_BUTTONS).first().click({ timeout: 5000 }).catch(() => {});
+      await ext.page.evaluate(muteInPage).catch(() => {});
+    }
+    const after = page.action === "seekEnd" ? await settled(ext.page, () => ext.page.evaluate(seekEndInPage)) : undefined;
+    if (page.action === "seekEnd" && !after) {
+      return { outcome: "inconclusive", reasons: ["no video played"] };
+    }
+    const extSeen = await settled(ext.page, () => ext.page.evaluate(inspectInPage, groups));
+    const r = judgePage(site, page, extSeen, plainSeen, { signedIn, after });
+    if (r.outcome === "broken" && !snapshot && !signedIn) {
+      snapshot = await ext.page.evaluate(snapshotInPage, { keep: KEEP_ATTRS, loggedIn: signedIn }).catch(() => undefined);
+    }
+    return { ...r, snapshot };
+  } finally {
+    await ext.page.close();
+  }
 }
 
-const launch = (profile, ext, device) => {
+const launch = async (profile, ext, device, cookies) => {
   const dir = profile ?? mkdtempSync(join(tmpdir(), "algone-live-"));
-  return chromium.launchPersistentContext(dir, {
+  const ctx = await chromium.launchPersistentContext(dir, {
     channel: "chromium",
     headless: !profile,
     ...(device ?? { viewport: { width: 1366, height: 900 } }),
+    userAgent: device ? device.userAgent : userAgent,
     locale: "en-US",
-    args: ext ? [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`] : [],
+    // Muted, with uBlock Origin in both contexts; Algone only in the second.
+    args: await chromiumArgs(ext ? EXT : undefined),
   });
+  if (cookies?.length) await ctx.addCookies(cookies).catch(async () => {
+    // One malformed cookie fails the whole call, so fall back to one at a time.
+    for (const c of cookies) await ctx.addCookies([c]).catch(() => {});
+  });
+  ctx.dir = profile ? undefined : dir;
+  // uBlock Origin compiles its filter lists on first start. Then close the tabs the
+  // extensions opened (Algone's welcome page), so every check starts from the same state.
+  await new Promise((r) => setTimeout(r, 5000));
+  for (const p of ctx.pages()) if (p.url().startsWith("chrome-extension://")) await p.close().catch(() => {});
+  return ctx;
 };
 
 const results = {};
-for (const device of [null, devices["iPhone 15"]]) {
-  const name = device ? "mobile" : "desktop";
-  const plain = await launch(args.profile, false, device);
-  const ext = await launch(args.profile ? `${args.profile}-ext` : undefined, true, device);
-  for (const site of sites) {
-    for (const probe of site.probes.filter((p) => (p.viewport ?? "desktop") === name)) {
-      if (!probe.live && !loggedIn) continue;
-      const r = await runProbe(site, probe, plain, ext).catch((e) => ({
-        path: probe.path, outcome: "inconclusive", reason: String(e).split("\n")[0].slice(0, 120),
-      }));
-      if (r.snapshot) {
-        writeFileSync(join(args.out, `${site.id}-${name}.json`), JSON.stringify(r.snapshot));
-        delete r.snapshot;
+const viewports = args.viewport ? [args.viewport] : ["desktop", "mobile"];
+try {
+  for (const name of viewports) {
+    const device = name === "mobile" ? devices["iPhone 15"] : null;
+    const plain = await launch(args.profile, false, device, copied?.cookies);
+    const ext = await launch(args.profile ? `${args.profile}-ext` : undefined, true, device, copied?.cookies);
+    for (const site of sites) {
+      for (const page of planSite(site, { signedIn, viewport: name })) {
+        const r = await runPage(site, page, plain, ext).catch((e) => ({
+          outcome: "inconclusive", reasons: [String(e).split("\n")[0].slice(0, 120)],
+        }));
+        if (r.snapshot) {
+          writeFileSync(join(outDir, `${site.id}-${name}.json`), JSON.stringify(r.snapshot));
+          delete r.snapshot;
+        }
+        const reason = r.reasons.join("; ");
+        (results[site.id] ??= []).push({ host: page.host, path: page.path, viewport: name, outcome: r.outcome, reason, reasons: r.reasons });
+        console.log(`${r.outcome.padEnd(13)} ${site.id} ${name} ${page.host}${page.path} ${reason}`);
       }
-      (results[site.id] ??= []).push({ ...r, viewport: name });
-      console.log(`${r.outcome.padEnd(13)} ${site.id} ${name} ${probe.path} ${r.reason ?? ""}`);
+    }
+    for (const ctx of [plain, ext]) {
+      await ctx.close();
+      if (ctx.dir) rmSync(ctx.dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
     }
   }
-  await plain.close();
-  await ext.close();
+} finally {
+  copied?.cleanup();
 }
 
 const summary = {
   date: new Date().toISOString(),
-  loggedIn,
+  browser: "chromium",
+  loggedIn: signedIn,
+  signedIn,
   sites: Object.fromEntries(sites.map((s) => {
     const list = results[s.id] ?? [];
-    const outcome = list.some((r) => r.outcome === "broken")
-      ? "broken"
-      : list.some((r) => r.outcome === "pass")
-        ? "pass"
-        : list.length ? "inconclusive" : "not-checked";
-    return [s.id, { outcome, tier: s.tier, method: s.verified.method, probes: list }];
+    return [s.id, { outcome: siteOutcome(list), tier: s.tier, method: s.verified.method, probes: list }];
   })),
 };
-writeFileSync(join(args.out, "results.json"), JSON.stringify(summary, null, 2));
+writeFileSync(join(outDir, "results.json"), JSON.stringify(summary, null, 2));
 const broken = Object.entries(summary.sites).filter(([, v]) => v.outcome === "broken").map(([k]) => k);
 console.log(`broken: ${broken.join(", ") || "none"}`);

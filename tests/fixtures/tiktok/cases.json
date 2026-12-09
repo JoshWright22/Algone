@@ -1,0 +1,38 @@
+{
+  "cases": [
+    {
+      "name": "a direct video link: the video and comments stay, the swipe list after it goes",
+      "url": "https://www.tiktok.com/@sample_account/video/1",
+      "fixture": "video",
+      "hidden": [
+        "#one-column-item-1",
+        "#one-column-item-2",
+        "[data-e2e=\"nav-explore\"]",
+        "[data-e2e=\"nav-foryou\"]",
+        "[data-e2e=\"nav-short-drama\"]",
+        "[data-e2e=\"nav-live\"]"
+      ],
+      "visible": [
+        "#one-column-item-0",
+        "#one-column-item-0 video",
+        "[data-e2e=\"comment-list\"]",
+        "[data-e2e=\"search-user-input\"]",
+        "[data-e2e=\"nav-following\"]",
+        "[data-e2e=\"nav-search\"]"
+      ]
+    },
+    {
+      "name": "a profile: uploads stay, suggested accounts go",
+      "url": "https://www.tiktok.com/@sample_account",
+      "fixture": "profile",
+      "hidden": ["[data-e2e=\"show-suggested-accounts\"]", "[data-e2e=\"nav-explore\"]"],
+      "visible": ["[data-e2e=\"user-page\"]", "#own-video", "[data-e2e=\"videos-tab\"]", "[data-e2e=\"follow-button\"]"]
+    },
+    {
+      "name": "explore: the grid is hidden",
+      "url": "https://www.tiktok.com/explore",
+      "fixture": "explore",
+      "hidden": ["#main-content-explore_page"]
+    }
+  ]
+}

@@ -65,7 +65,8 @@
       "group": "Navigation",
       "class": "algorithmic",
       "selectors": [
-        "a[href=\"/explore/\"]"
+        "a[href=\"/explore/\"]",
+        "a[href=\"/explore\"]"
       ]
     },
     {
@@ -74,7 +75,8 @@
       "group": "Navigation",
       "class": "algorithmic",
       "selectors": [
-        "a[href=\"/reels/\"]"
+        "a[href=\"/reels/\"]",
+        "a[href^=\"/reels/\"][role=\"link\"]:has(svg[aria-label=\"Reels\"])"
       ]
     },
     {
@@ -84,8 +86,44 @@
       "class": "algorithmic",
       "selectors": [
         "a[href=\"/explore/people/\"]",
-        "main section:has(a[href=\"/explore/people/\"])"
+        "main section:has(a[href=\"/explore/people/\"])",
+        "div:has(> div > a[href=\"/explore/people/\"])"
       ]
+    },
+    {
+      "id": "audioReels",
+      "label": "Reels with the same audio",
+      "group": "Posts",
+      "class": "algorithmic",
+      "selectors": [
+        "a[href^=\"/reels/audio/\"]",
+        "a[href*=\"/reels/audio/\"]"
+      ],
+      "routes": null
+    },
+    {
+      "id": "profileReels",
+      "label": "Reels tab and grid on profiles",
+      "group": "Feeds",
+      "class": "algorithmic",
+      "selectors": [
+        "main [role=\"tablist\"] a[href$=\"/reels/\"]",
+        "main [role=\"tablist\"] a:has(svg[aria-label=\"Reels\"])",
+        "main:has([role=\"tablist\"] a[aria-selected=\"true\"][href$=\"/reels/\"]) a[href*=\"/reel/\"]",
+        "main:has([role=\"tablist\"] a[aria-selected=\"true\"] svg[aria-label=\"Reels\"]) a[href*=\"/reel/\"]"
+      ],
+      "routes": null
+    },
+    {
+      "id": "nextReel",
+      "label": "Next reel buttons",
+      "group": "Feeds",
+      "class": "algorithmic",
+      "selectors": [
+        "[role=\"button\"][aria-label=\"Navigate to next Reel\"]",
+        "[role=\"toolbar\"][aria-label=\"Reels navigation controls\"]"
+      ],
+      "routes": null
     },
     {
       "id": "stories",
@@ -132,6 +170,16 @@
       "path": "/",
       "selector": "a[href=\"/direct/inbox/\"]",
       "label": "Messages"
+    },
+    {
+      "path": "/instagram/",
+      "selector": "main header",
+      "label": "A profile page"
+    },
+    {
+      "path": "/instagram/",
+      "selector": "main a[href*=\"/p/\"]",
+      "label": "Posts on a profile"
     }
   ],
   "probes": [
@@ -149,14 +197,21 @@
         "home"
       ],
       "needsLogin": true
+    },
+    {
+      "path": "/reels/",
+      "live": true,
+      "expect": [
+        "reels"
+      ]
     }
   ],
   "walls": [
     "input[name=\"username\"]"
   ],
   "verified": {
-    "date": "2026-10-31",
-    "method": "unverified",
-    "notes": "/explore/ checked logged out. The home feed needs the logged-in check."
+    "date": "2026-12-08",
+    "method": "live-logged-out",
+    "notes": "Passed logged out in Firefox and Chromium (with uBlock Origin): Explore, the /reels/ feed, a profile, its Reels tab and grid, a direct reel and post, and a direct reel on mobile. The signed-in home feed, Suggested for you and the Following feed were not reached: the cookie profile has no Instagram session. Hand-built fixtures cover those."
   }
 }

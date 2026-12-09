@@ -1,0 +1,49 @@
+{
+  "cases": [
+    {
+      "name": "Shorts in search results",
+      "url": "https://www.youtube.com/results?search_query=example",
+      "fixture": "search-shorts",
+      "hidden": [
+        "#short-result",
+        "#short-lockup",
+        "grid-shelf-view-model",
+        "ytd-reel-shelf-renderer"
+      ],
+      "visible": [
+        "#long-result",
+        "yt-searchbox"
+      ]
+    },
+    {
+      "name": "end screen video wall and sidebar",
+      "url": "https://www.youtube.com/watch?v=lllllllllll",
+      "fixture": "watch-end",
+      "hidden": [
+        ".ytp-fullscreen-grid-stills-container",
+        "a.ytp-modern-videowall-still",
+        ".ytp-endscreen-content",
+        ".ytp-ce-element",
+        "ytd-watch-next-secondary-results-renderer"
+      ],
+      "visible": [
+        "video.html5-main-video",
+        ".ytp-play-button",
+        "ytd-watch-metadata h1",
+        "ytd-comments#comments",
+        "yt-searchbox"
+      ]
+    },
+    {
+      "name": "hashtag page",
+      "url": "https://www.youtube.com/hashtag/example",
+      "fixture": "hashtag",
+      "hidden": [
+        "ytd-browse[page-subtype=\"hashtag-landing-page\"]"
+      ],
+      "visible": [
+        "yt-searchbox"
+      ]
+    }
+  ]
+}

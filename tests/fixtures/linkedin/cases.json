@@ -1,0 +1,64 @@
+{
+  "cases": [
+    {
+      "name": "feed (2026-12 layout): posts, news, puzzles and Premium hidden; post box, search, messaging, jobs stay",
+      "url": "https://www.linkedin.com/feed/",
+      "fixture": "feed-2026",
+      "hidden": [
+        "[data-fx=\"post\"]",
+        "[data-fx=\"launchpad\"]",
+        "[data-fx=\"news\"]",
+        "[data-fx=\"games\"]",
+        "[data-fx=\"premium\"]"
+      ],
+      "visible": [
+        "[aria-label=\"Start a post\"]",
+        "[role=\"search\"] input",
+        "button[aria-label^=\"Messaging\"]",
+        "a[href=\"/jobs/\"]",
+        "a[href=\"/mynetwork/\"]",
+        "#feedIdentityModuleComponentRef"
+      ]
+    },
+    {
+      "name": "feed (older layout)",
+      "url": "https://www.linkedin.com/feed/",
+      "fixture": "feed",
+      "hidden": [
+        "[data-view-name=\"feed-commentary\"]",
+        "[data-view-name=\"news-module\"]"
+      ],
+      "visible": [
+        "input[placeholder=\"Search\"]",
+        "a[href=\"/messaging/\"]",
+        "button[aria-label=\"Start a post\"]"
+      ]
+    },
+    {
+      "name": "My Network: People you may know hidden; invitations and connections stay",
+      "url": "https://www.linkedin.com/mynetwork/grow/",
+      "fixture": "network",
+      "hidden": [
+        "[data-fx=\"pymk\"]"
+      ],
+      "visible": [
+        "[data-fx=\"invitations\"]",
+        "a[href*=\"/mynetwork/invitation-manager\"]",
+        "[data-fx=\"connections\"]",
+        "button[aria-label^=\"Messaging\"]"
+      ]
+    },
+    {
+      "name": "profile: People also viewed, People you may know and You might like hidden; the profile stays",
+      "url": "https://www.linkedin.com/in/example-person/",
+      "fixture": "profile",
+      "hidden": [
+        "[data-fx=\"suggest\"]"
+      ],
+      "visible": [
+        "[data-fx=\"profile\"]",
+        "[role=\"search\"] input"
+      ]
+    }
+  ]
+}

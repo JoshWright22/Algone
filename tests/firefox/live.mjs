@@ -1,95 +1,128 @@
-// Checks every site in real Firefox, logged out, with the Firefox build loaded as a
-// temporary add-on in a fresh profile (headless; your own profile is never touched).
-// For each probe page: the expected feed elements exist and are hidden. For each
-// protected page: search, results, the player, and similar stay visible.
-//   node tests/firefox/live.mjs [--site twitch]
-import { resolve } from "node:path";
+// Checks every site in real Firefox with the Firefox build loaded as a temporary add-on.
+// For each page: the expected feed elements exist and are hidden, protected items (search,
+// results, the player) stay visible, and the leak checks in tests/live/leaks.mjs find no
+// route back to a feed. Headless, muted, with uBlock Origin; your own profile is never touched.
+//
+//   node tests/firefox/live.mjs [--site twitch | --sites a,b] [--wait 7000]
+//   node tests/firefox/live.mjs --signed-in [--from <firefox profile>] [--sites youtube,reddit]
+//   node tests/firefox/live.mjs --profile <firefox profile dir>   use this profile in place
+//   node tests/firefox/live.mjs --plain ...   without Algone: how many items each leak detector sees
+//
+// --signed-in copies the chosen sites' cookies and storage from --from (default: cookie_profile
+// in %LOCALAPPDATA%\Algone\personal.json) into a temporary profile, and deletes it afterwards.
+// --profile uses the given directory as the profile itself, so pass a copy, never your own.
+// Set FIREFOX_BIN to the browser (Developer Edition for the personal build).
+// Writes JSON to --out (default test-results/firefox-live[-signed-in].json). Exit 1 if broken.
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { Builder } from "selenium-webdriver";
-import firefox from "selenium-webdriver/firefox.js";
-import { addUbo, muted } from "./quiet.mjs";
+import { By } from "selenium-webdriver";
+import { firefoxDriver } from "../live/browsers.mjs";
+import {
+  groupsFor, inspectInPage, judgePage, muteInPage, planSite, PLAY_BUTTONS, scrollInPage, seekEndInPage, siteOutcome,
+  SIGNED_IN_DEFAULT,
+} from "../live/checks.mjs";
+import { makeSignedInProfile } from "../live/profile.mjs";
 import { loadSites } from "../live/sites.mjs";
 
-const { values: args } = parseArgs({ options: { site: { type: "string" }, wait: { type: "string", default: "7000" } } });
-const ext = resolve("apps/extension/dist-test/firefox");
-const options = muted(new firefox.Options().addArguments("-headless").windowSize({ width: 1280, height: 900 }));
-if (process.env.FIREFOX_BIN) options.setBinary(process.env.FIREFOX_BIN);
-const driver = await new Builder().forBrowser("firefox").setFirefoxOptions(options).build();
-await addUbo(driver);
+const { values: args } = parseArgs({
+  options: {
+    site: { type: "string" },
+    sites: { type: "string" },
+    wait: { type: "string", default: "7000" },
+    profile: { type: "string" },
+    "signed-in": { type: "boolean", default: false },
+    "accept-signout": { type: "boolean", default: false },
+    from: { type: "string" },
+    out: { type: "string" },
+    mobile: { type: "boolean", default: false },
+    plain: { type: "boolean", default: false },
+  },
+});
+// Copied session cookies used from a new browser can make a site end the real session
+// (on 2026-12-08 a signed-in run was followed by a sign-out). So a signed-in run must be
+// asked for twice.
+if (args["signed-in"] && !args["accept-signout"]) {
+  console.error("--signed-in can sign you out of the real browser. Add --accept-signout to run it anyway.");
+  process.exit(2);
+}
+const wanted = (args.sites ?? args.site ?? "").split(",").filter(Boolean);
+const signedIn = args["signed-in"] || !!args.profile;
+const sites = loadSites().filter((s) => (wanted.length ? wanted.includes(s.id) : !args["signed-in"] || SIGNED_IN_DEFAULT.includes(s.id)));
+const out = resolve(args.out ?? `test-results/firefox-live${signedIn ? "-signed-in" : ""}.json`);
 const wait = Number(args.wait);
 
-const state = (sel) => driver.executeScript(`
-  const out = {};
-  for (const s of arguments[0]) {
-    let els = [];
-    try { els = [...document.querySelectorAll(s)]; } catch {}
-    if (!els.length) { out[s] = "missing"; continue; }
-    out[s] = els.some((e) => e.getClientRects().length > 0 && e.getBoundingClientRect().right > 0) ? "visible" : "hidden";
-  }
-  return out;
-`, sel);
+let temp;
+let profileDir = args.profile;
+if (args["signed-in"] && !profileDir) {
+  temp = await makeSignedInProfile({ from: args.from, sites: sites.map((s) => s.id) });
+  profileDir = temp.dir;
+}
 
-const results = [];
+const viewport = args.mobile ? "mobile" : "desktop";
+const run = (fn, arg) => driver.executeAsyncScript(
+  `const done = arguments[arguments.length - 1]; Promise.resolve((${fn})(arguments[0])).then(done, (e) => done(null));`,
+  arg,
+);
+
+const driver = await firefoxDriver({ profile: profileDir, mobile: args.mobile, plain: args.plain });
+const results = {};
+let failed = false;
 try {
-  await driver.installAddon(ext, true);
-  await driver.sleep(1500);
-  for (const site of loadSites().filter((s) => !args.site || s.id === args.site)) {
-    const host = site.hosts[0];
-    const lines = [];
-    let status = "pass";
-    const pages = new Map();
-    for (const p of site.probes.filter((p) => p.live && !p.viewport)) pages.set(p.path, { expect: p.expect, protect: [] });
-    for (const p of site.protected) {
-      const entry = pages.get(p.path) ?? { expect: [], protect: [] };
-      entry.protect.push(p);
-      pages.set(p.path, entry);
-    }
-    for (const [path, page] of pages) {
+  await driver.manage().setTimeouts({ script: 120_000, pageLoad: 45_000 });
+  for (const site of sites) {
+    const list = [];
+    for (const page of planSite(site, { signedIn, viewport })) {
+      const where = `${page.host}${page.path}`;
+      let r;
       try {
-        await driver.get(`https://${host}${path}`);
+        await driver.get(`https://${where}`);
         await driver.sleep(wait);
-        const walls = await state(site.walls ?? []);
-        if (Object.values(walls).some((v) => v !== "missing")) {
-          lines.push(`${path}: login or bot wall`);
-          if (status === "pass") status = "inconclusive";
-          continue;
+        if (page.scroll) await run(scrollInPage);
+        if (page.action === "seekEnd") {
+          // Muted first, then a real click: autoplay is blocked, and a click is a user gesture.
+          await run(muteInPage);
+          const button = (await driver.findElements(By.css(PLAY_BUTTONS)))[0];
+          await button?.click().catch(() => {});
+          await run(muteInPage);
         }
-        const ran = await driver.executeScript(`return document.documentElement.hasAttribute("data-algone-show")`);
-        if (!ran) {
-          lines.push(`${path}: Algone did not run`);
-          status = "broken";
-          continue;
-        }
-        for (const id of page.expect) {
-          const el = site.elements.find((e) => e.id === id);
-          const seen = await state(el.selectors);
-          const values = Object.values(seen);
-          if (values.includes("visible")) {
-            lines.push(`${path}: ${id} still visible`);
-            status = "broken";
-          } else if (values.every((v) => v === "missing")) {
-            lines.push(`${path}: ${id} not on the page`);
-            if (status === "pass") status = "inconclusive";
-          }
-        }
-        for (const p of page.protect) {
-          const seen = await state([p.selector]);
-          if (seen[p.selector] === "hidden") {
-            lines.push(`${path}: ${p.label} was hidden`);
-            status = "broken";
-          } else if (seen[p.selector] === "missing") {
-            lines.push(`${path}: ${p.label} not found`);
-          }
+        const after = page.action === "seekEnd" ? await run(seekEndInPage) : undefined;
+        if (page.action === "seekEnd" && !after) {
+          r = { outcome: "inconclusive", reasons: ["no video played"] };
+        } else {
+          const ranCheck = () => driver.executeScript(`return document.documentElement.hasAttribute("data-algone-show")`);
+          // A page that reloaded itself (consent, a redirect) gets a few more seconds.
+          const ran = (await ranCheck()) || (await driver.sleep(4000), await ranCheck());
+          const groups = groupsFor(site, page, { signedIn });
+          const seen = await driver.executeScript(`return (${inspectInPage})(arguments[0])`, groups);
+          r = args.plain
+            ? {
+              // Without Algone: shows which leak detectors still see something, so a detector
+              // that never fires can be spotted and rewritten.
+              outcome: "plain",
+              reasons: page.detectors.map((d, i) => `${d.label}: ${seen[`leak:${i}`].shown}`),
+            }
+            : !ran && !seen.wall?.found
+            ? { outcome: "broken", reasons: ["Algone did not run"] }
+            : judgePage(site, page, seen, undefined, { signedIn, after });
         }
       } catch (e) {
-        lines.push(`${path}: ${String(e).slice(0, 80)}`);
-        if (status === "pass") status = "inconclusive";
+        r = { outcome: "inconclusive", reasons: [String(e).split("\n")[0].slice(0, 120)] };
       }
+      list.push({ host: page.host, path: page.path, viewport, ...r });
+      console.log(`${r.outcome.padEnd(13)} ${site.id} ${viewport} ${where} ${r.reasons.join("; ")}`);
     }
-    results.push({ site: site.id, status });
-    console.log(`${site.id.padEnd(10)} ${status.padEnd(12)} ${lines.join("; ")}`);
+    results[site.id] = { outcome: siteOutcome(list), method: site.verified.method, pages: list };
   }
 } finally {
   await driver.quit();
+  temp?.cleanup();
 }
-process.exit(results.some((r) => r.status === "broken") ? 1 : 0);
+
+const summary = { date: new Date().toISOString(), browser: "firefox", signedIn, viewport, sites: results };
+mkdirSync(dirname(out), { recursive: true });
+writeFileSync(out, JSON.stringify(summary, null, 2));
+const broken = Object.entries(results).filter(([, v]) => v.outcome === "broken").map(([k]) => k);
+failed = broken.length > 0;
+console.log(`broken: ${broken.join(", ") || "none"}`);
+process.exit(failed ? 1 : 0);
