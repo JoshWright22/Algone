@@ -152,8 +152,8 @@
     "#challenge-form"
   ],
   "verified": {
-    "date": "2026-11-13",
+    "date": "2026-12-08",
     "method": "live-logged-out",
-    "notes": "tests/live passed on the home page (desktop and phone) and a channel page, where the stream and chat stayed visible. The home feed includes the featured stream carousel at the top of the home page; channel pages keep their stream and chat. Signed-in sidebars were not seen."
+    "notes": "tests/live and tests/firefox passed logged out (desktop and phone) with uBlock Origin loaded: home carousel and shelves, sidebar recommended channels, browse and category pages, and Browse/Events links are hidden; search, Following, the player, chat and channel videos stay. The no-Algone run confirmed each leak detector finds items. Not signed in: the copied profile has no Kick sign-in, so the signed-in sidebar and Following page were not seen. End-of-stream host/raid redirects were not reached."
   }
 }

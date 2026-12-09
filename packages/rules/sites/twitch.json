@@ -287,8 +287,8 @@
   ],
   "walls": [],
   "verified": {
-    "date": "2026-11-13",
-    "method": "live-logged-out",
-    "notes": "Home and side nav checked logged out."
+    "date": "2026-12-08",
+    "method": "live-logged-in",
+    "notes": "tests/live and tests/firefox passed on desktop signed in and logged out, and on phone (www and m.twitch.tv) logged out; the phone signed-in check was inconclusive because the signed-in marker is desktop-only, with uBlock Origin loaded: home carousel and shelves, side nav Live Channels, Viewers Also Watch and Recommended Categories, the Following page's Recommended channels, search's 'people searching also watch', browse and category pages, offline-channel suggested streamers, and the signed-in clip feed's next/previous buttons are hidden; followed channels, Following tabs, search results, the player, chat and channel tabs stay. The no-Algone run confirmed each leak detector finds items. Not reached: VOD and live-stream end screens and raids (the player cannot be played to its end headless), so endScreen is untested; the clip feed still advances on its own and by scroll, which rules cannot stop."
   }
 }
