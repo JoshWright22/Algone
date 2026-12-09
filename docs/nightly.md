@@ -26,9 +26,14 @@ run was refused (dirty tree, not on main, another run active), or a test failed.
 2. **Check.** Builds the test builds, then runs
    - `tests/live/run.mjs` (Chromium, logged out, desktop and mobile),
    - `tests/firefox/live.mjs` (Firefox, logged out),
-   - a signed-in check in Firefox, if `cookie_profile` is set: the cookies and site storage of
-     the supported sites only are copied with SQLite's backup API into a temp profile, which is
-     deleted after. The original profile is only ever opened read-only.
+   - a signed-in check in Firefox, **off by default**. It runs only for the sites named in
+     `signed_in_sites` (an empty list by default), and only if `cookie_profile` is set too. Only those
+     sites' own domains are copied: never their login or consent hosts, never google.com, and
+     the domains of sites that revoke or rotate sessions seen from another browser (YouTube,
+     X, Instagram, Facebook, Threads, TikTok, Twitch, Discord) only when that site is listed.
+     Reusing a copy of a real session can sign you out of it on your own browser, so list a
+     site only if that risk is acceptable. Cookies and storage are copied with SQLite's backup
+     API into a temp profile, which is deleted after; the original is only opened read-only.
 
    A missing element counts as broken signed in only if a past run saw it signed in, since a
    site you are not signed in to says nothing.
@@ -96,7 +101,8 @@ All in `%LOCALAPPDATA%\Algone\personal.json`, which is never committed:
 | Key | Meaning | Default |
 |---|---|---|
 | `repo` | The checkout the scheduled job runs in | the repo `register.ps1` runs from |
-| `cookie_profile` | A signed-in Firefox profile to copy cookies from | none: no signed-in check |
+| `signed_in_sites` | Site ids to check signed in, e.g. `["hackernews"]` | `[]`: no signed-in check |
+| `cookie_profile` | A signed-in Firefox profile to copy those sites' cookies from | none: no signed-in check |
 | `firefox` | Firefox to use | Developer Edition under `%LOCALAPPDATA%` |
 | `nightly_log` | The CSV log | `%LOCALAPPDATA%\Algone\nightly.csv` |
 | `pace_script` | The weekly usage pace script | none: the agent never runs |
@@ -105,7 +111,7 @@ All in `%LOCALAPPDATA%\Algone\personal.json`, which is never committed:
 | `ubo_chromium_dir` | Unpacked uBlock Origin Lite for Chromium | downloaded to the cache |
 
 Environment overrides: `ALGONE_NIGHTLY_LOG` (tests use it so they never write the real log),
-`ALGONE_PERSONAL`, `FIREFOX_BIN`, `ALGONE_COOKIE_PROFILE`, `ALGONE_NIGHTLY_MODEL`,
+`ALGONE_PERSONAL`, `FIREFOX_BIN`, `ALGONE_COOKIE_PROFILE`, `ALGONE_SIGNED_IN_SITES` (comma list), `ALGONE_NIGHTLY_MODEL`,
 `ALGONE_NIGHTLY_WAIT` (ms to wait after each page load, default 5000), `UBLOCK_XPI`,
 `UBLOCK_CHROMIUM`.
 

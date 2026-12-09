@@ -121,11 +121,22 @@ describe("agent brief and log", () => {
     const line = csvLine({ sites: 19, passed: 15, broken: 2, repairedScript: ["youtube"], repairedAgent: [], stillBroken: ["x"], commit: "abc123", notes: 'dry-run, "quoted"' }, new Date(2026, 11, 9, 3, 31));
     expect(line).toBe("2026-12-09,03:31,19,15,2,youtube,,x,abc123,dry-run quoted");
   });
-  it("copies cookies only for the supported sites' domains", () => {
-    const d = siteDomains(sites);
-    expect(d).toContain("youtube.com");
-    expect(d).toContain("reddit.com");
-    expect(d.some((x) => x.includes("google"))).toBe(sites.some((s) => (s.auxHosts ?? []).some((h) => h.includes("google"))));
+  it("copies cookies only for the allowed sites' own domains", () => {
+    const all = siteDomains(sites);
+    expect(all).toContain("youtube.com");
+    expect(all.some((x) => x.includes("google"))).toBe(false);
+    const reddit = siteDomains(sites, ["reddit"]);
+    expect(reddit).toEqual(["reddit.com"]);
+    expect(siteDomains(sites, [])).toEqual([]);
+  });
+  it("keeps the signed-in pass off unless signed_in_sites names sites", async () => {
+    const { nightlyConfig } = await import("./lib/config.mjs");
+    const { copySignedInProfile } = await import("./lib/profile-copy.mjs");
+    const here = process.cwd();
+    expect(nightlyConfig({ cookie_profile: here }).cookieProfile).toBe(null);
+    expect(nightlyConfig({ cookie_profile: here, signed_in_sites: [] }).signedInSites).toEqual([]);
+    expect(nightlyConfig({ cookie_profile: here, signed_in_sites: ["hackernews"] }).signedInSites).toEqual(["hackernews"]);
+    await expect(copySignedInProfile(here, sites, undefined)).rejects.toThrow(/no sites allowed/);
   });
 });
 

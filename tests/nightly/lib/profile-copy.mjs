@@ -7,14 +7,38 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { backup, DatabaseSync } from "node:sqlite";
 
-/** Registrable domains of the sites' hosts: www.youtube.com -> youtube.com. */
-export function siteDomains(sites) {
+/**
+ * Domains whose sessions get revoked or rotated when seen from another browser. They are copied
+ * only for a site the allow-list names, and google.com never (no site needs it).
+ */
+export const SENSITIVE = {
+  youtube: ["youtube.com", "google.com"],
+  x: ["x.com", "twitter.com"],
+  instagram: ["instagram.com"],
+  facebook: ["facebook.com"],
+  threads: ["threads.com", "threads.net"],
+  tiktok: ["tiktok.com"],
+  twitch: ["twitch.tv"],
+  discord: ["discord.com"],
+};
+const NEVER = ["google.com", "googleusercontent.com", "gstatic.com"];
+
+/**
+ * Registrable domains of the allowed sites' own hosts (www.youtube.com -> youtube.com). Consent
+ * and login hosts (auxHosts) are never included, and a sensitive domain only for its own site.
+ */
+export function siteDomains(sites, allowed = sites.map((s) => s.id)) {
   const out = new Set();
-  for (const s of sites) {
-    for (const h of [...s.hosts, ...(s.auxHosts ?? [])]) {
+  for (const s of sites.filter((x) => allowed.includes(x.id))) {
+    for (const h of s.hosts) {
       const parts = h.split(".");
       out.add(parts.slice(-2).join(".") === "co.uk" || parts.slice(-2).join(".") === "net.au" ? parts.slice(-3).join(".") : parts.slice(-2).join("."));
     }
+  }
+  // A sensitive domain belongs only to its own site, and some are never copied.
+  for (const d of [...out]) {
+    const owner = Object.entries(SENSITIVE).find(([, list]) => list.includes(d))?.[0];
+    if (NEVER.includes(d) || (owner && !allowed.includes(owner))) out.delete(d);
   }
   return [...out];
 }
@@ -64,11 +88,13 @@ function copyTree(src, dest) {
 }
 
 /**
- * Copies cookies and storage for `sites` from `profile` into a new temp profile.
- * Returns { dir, cookies, origins, remove() }.
+ * Copies cookies and storage of the `allowed` sites (ids; there is no default) from `profile`
+ * into a new temp profile. Returns { dir, cookies, origins, remove() }.
  */
-export async function copySignedInProfile(profile, sites) {
-  const domains = siteDomains(sites);
+export async function copySignedInProfile(profile, sites, allowed) {
+  if (!Array.isArray(allowed) || !allowed.length) throw new Error("no sites allowed for a signed-in copy");
+  const domains = siteDomains(sites, allowed);
+  if (!domains.length) throw new Error("the allowed sites have no domains to copy");
   const dir = mkdtempSync(join(tmpdir(), "algone-signed-in-"));
   const remove = () => rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
   try {

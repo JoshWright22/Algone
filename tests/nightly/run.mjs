@@ -160,12 +160,15 @@ if (build.code) {
   await finish(1);
 }
 
-async function withSignedIn(fn) {
-  if (!cfg.cookieProfile || args["no-signed-in"]) return null;
+// Signed in only for the sites `signed_in_sites` in personal.json names (none by default).
+const signedInSites = sites.filter((s) => cfg.signedInSites.includes(s.id));
+async function withSignedIn(fn, only = null) {
+  const list = signedInSites.filter((s) => !only || only.includes(s.id));
+  if (!cfg.cookieProfile || args["no-signed-in"] || !list.length) return null;
   let copy = null;
   let session = null;
   try {
-    copy = await copySignedInProfile(cfg.cookieProfile, sites);
+    copy = await copySignedInProfile(cfg.cookieProfile, sites, list.map((s) => s.id));
     // No add-on here: the check installs it after its plain pass, and repairs need none.
     session = await firefoxSession({ profileDir: copy.dir, binary: cfg.firefox });
     return await fn(session, copy);
@@ -184,7 +187,7 @@ async function checkAll(only = null) {
   if (chrome.error) note(chrome.error);
   const ff = args["no-firefox"] ? { results: null } : await firefoxLive(sites, { only: list.length === 1 ? list[0].id : (args.site ?? null), firefox: cfg.firefox });
   if (ff.error) note(ff.error);
-  const signed = await withSignedIn((session) => signedInCheck(session, list, { addon: resolve("apps/extension/dist-test/firefox") }));
+  const signed = await withSignedIn((session) => signedInCheck(session, list.filter((s) => cfg.signedInSites.includes(s.id)), { addon: resolve("apps/extension/dist-test/firefox") }), list.map((s) => s.id));
   const pick = (r) => (r ? Object.fromEntries(Object.entries(r).filter(([id]) => list.some((s) => s.id === id))) : null);
   return { merged: mergeOutcomes(["chromium", pick(chrome.results)], ["firefox", pick(ff.results)], ["signed-in", pick(signed?.results)]), chrome, signed };
 }
@@ -197,7 +200,7 @@ const broken = sites.filter((s) => outcome(s.id) === "broken").map((s) => s.id);
 report.broken = broken.length;
 const inconclusive = sites.filter((s) => ["inconclusive", "not-checked"].includes(outcome(s.id))).map((s) => s.id);
 if (inconclusive.length) note(`inconclusive ${inconclusive.join(" ")}`);
-if (first.signed) note("signed-in checked");
+if (first.signed) note(`signed in: ${signedInSites.map((s) => s.id).join(" ")}`);
 console.log(`[nightly] broken: ${broken.join(", ") || "none"}`);
 for (const id of broken) for (const f of merged[id].failures) console.log(`[nightly]   ${id} [${f.source} ${f.viewport} ${f.path}] ${f.text}`);
 
