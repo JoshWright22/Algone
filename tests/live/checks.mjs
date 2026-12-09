@@ -15,7 +15,7 @@ export async function startFrameHost() {
       res.writeHead(404).end();
       return;
     }
-    const safe = src.replace(/[<>"'&]/g, "");
+    const safe = src.replace(/&/g, "&amp;").replace(/[<>"']/g, "");
     res.setHeader("content-type", "text/html; charset=utf-8");
     res.end(`<!doctype html><html><head><title>Embed host</title></head><body><h1>Embed host</h1>
 <iframe id="algone-framed" width="960" height="540" src="${safe}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></body></html>`);
@@ -179,6 +179,37 @@ export const seekEndInPage = async () => {
 };
 
 /**
+ * Runs in the page. Plays the main video a few seconds, muted, then pauses it, so a paused
+ * player's suggestions (an embedded player's "More videos") can appear. Returns the page's path,
+ * or false when there is no video.
+ */
+export const pauseInPage = async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  for (let i = 0; i < 90 && document.querySelector(".ad-showing"); i++) {
+    document.querySelector(".ytp-skip-ad-button, .ytp-ad-skip-button-modern")?.click();
+    await wait(500);
+  }
+  const v = document.querySelector("video");
+  if (!v) return false;
+  v.muted = true;
+  for (let i = 0; i < 20 && v.paused; i++) {
+    await v.play().catch(() => {});
+    if (v.paused) await wait(500);
+  }
+  // Firefox's test profile refuses even muted autoplay; the click on the player already counts.
+  if (!v.paused) await wait(3000);
+  v.pause();
+  await wait(3000);
+  return location.pathname + location.search;
+};
+
+/** What each leak page "action" runs in the page, after a real click on the play button. */
+export const ACTIONS = { seekEnd: seekEndInPage, pause: pauseInPage };
+
+/** A page's actions in order: "action" is one name or a list ("pause", then "seekEnd"). */
+export const actionsOf = (page) => [].concat(page.action ?? []);
+
+/**
  * Turns what was read into an outcome for one page.
  * `plain` is the same page without Algone (Chromium only); without it, a feed that is
  * missing from the page counts as a broken selector.
@@ -224,7 +255,7 @@ export function judgePage(site, page, ext, plain, { signedIn = false, after } = 
     const n = ext[`leak:${i}`].shown;
     if (n > (d.max ?? 0)) broken.push(`leak: ${d.label} (${n} visible, in ${ext[`leak:${i}`].where})`);
   });
-  if (page.action === "seekEnd" && typeof after === "string") {
+  if (actionsOf(page).includes("seekEnd") && typeof after === "string") {
     const u = (p) => new URL(p, "https://x");
     const path = (p) => u(p).pathname.toLowerCase().replace(/\/+$/, "");
     if (u(after).searchParams.get("v") !== u(page.path).searchParams.get("v")) broken.push("leak: autoplay moved to another video");

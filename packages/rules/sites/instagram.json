@@ -241,6 +241,6 @@
   "verified": {
     "date": "2026-12-08",
     "method": "live-logged-out",
-    "notes": "Passed logged out in Firefox and Chromium (with uBlock Origin): Explore, the /reels/ feed, a profile, its Reels tab and grid, a direct reel and post, and a direct reel on mobile. The signed-in home feed, Suggested for you and the Following feed were not reached: the cookie profile has no Instagram session. Hand-built fixtures cover those."
+    "notes": "Passed logged out in Firefox and Chromium (with uBlock Origin): Explore, the /reels/ feed, a profile, its Reels tab and grid, a direct reel and post, and a direct reel on mobile. The signed-in home feed, Suggested for you and the Following feed were not reached: the cookie profile has no Instagram session. Hand-built fixtures cover those. 2026-12-09: home is '/' unless variant is following or favorites, so the Following and Favorites feeds stay (hand-built fixture; logged out they show a login wall)."
   }
 }

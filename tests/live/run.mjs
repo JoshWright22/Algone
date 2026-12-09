@@ -17,7 +17,7 @@ import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { chromium, devices } from "playwright";
 import {
-  FRAME_PLAY_BUTTONS, groupsFor, inspectInPage, judgePage, muteInPage, planSite, PLAY_BUTTONS, scrollInPage, seekEndInPage,
+  ACTIONS, actionsOf, FRAME_PLAY_BUTTONS, groupsFor, inspectInPage, judgePage, muteInPage, planSite, PLAY_BUTTONS, scrollInPage,
   siteOutcome, SIGNED_IN_DEFAULT, startFrameHost,
 } from "./checks.mjs";
 import { chromiumArgs, MUTED_ARGS } from "./browsers.mjs";
@@ -133,15 +133,19 @@ async function runPage(site, page, ctxPlain, ctxExt) {
     }
     const scope = () => scopeOf(ext.page, page);
     if (!scope()) return { outcome: "inconclusive", reasons: ["the embedded frame did not load"] };
-    if (page.action === "seekEnd") {
+    if (page.action) {
       // Muted first, then a real click: autoplay is blocked, and a click is a user gesture.
       await scope().evaluate(muteInPage).catch(() => {});
       const buttons = page.frame ? `${FRAME_PLAY_BUTTONS} >> visible=true` : PLAY_BUTTONS;
       await scope().locator(buttons).first().click({ timeout: 5000 }).catch(() => {});
       await scope().evaluate(muteInPage).catch(() => {});
     }
-    const after = page.action === "seekEnd" ? await settled(ext.page, () => scope().evaluate(seekEndInPage)) : undefined;
-    if (page.action === "seekEnd" && !after) {
+    let after;
+    for (const a of actionsOf(page)) {
+      after = await settled(ext.page, () => scope().evaluate(ACTIONS[a]));
+      if (!after) break;
+    }
+    if (page.action && !after) {
       return { outcome: "inconclusive", reasons: ["no video played"] };
     }
     const extSeen = await settled(ext.page, () => scope().evaluate(inspectInPage, groups));

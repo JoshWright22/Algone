@@ -19,7 +19,7 @@ import { parseArgs } from "node:util";
 import { By } from "selenium-webdriver";
 import { firefoxDriver } from "../live/browsers.mjs";
 import {
-  FRAME_PLAY_BUTTONS, groupsFor, inspectInPage, judgePage, muteInPage, planSite, PLAY_BUTTONS, scrollInPage, seekEndInPage,
+  ACTIONS, actionsOf, FRAME_PLAY_BUTTONS, groupsFor, inspectInPage, judgePage, muteInPage, planSite, PLAY_BUTTONS, scrollInPage,
   siteOutcome, SIGNED_IN_DEFAULT, startFrameHost,
 } from "../live/checks.mjs";
 import { makeSignedInProfile } from "../live/profile.mjs";
@@ -86,7 +86,7 @@ try {
           await driver.switchTo().frame(frame);
         }
         if (page.scroll) await run(scrollInPage);
-        if (page.action === "seekEnd") {
+        if (page.action) {
           // Muted first, then a real click: autoplay is blocked, and a click is a user gesture.
           await run(muteInPage);
           for (const button of await driver.findElements(By.css(page.frame ? FRAME_PLAY_BUTTONS : PLAY_BUTTONS))) {
@@ -96,8 +96,12 @@ try {
           }
           await run(muteInPage);
         }
-        const after = page.action === "seekEnd" ? await run(seekEndInPage) : undefined;
-        if (page.action === "seekEnd" && !after) {
+        let after;
+        for (const a of actionsOf(page)) {
+          after = await run(ACTIONS[a]);
+          if (!after) break;
+        }
+        if (page.action && !after) {
           r = { outcome: "inconclusive", reasons: ["no video played"] };
         } else {
           const ranCheck = () => driver.executeScript(`return document.documentElement.hasAttribute("data-algone-show")`);

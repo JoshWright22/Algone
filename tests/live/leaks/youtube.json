@@ -266,13 +266,17 @@
           "label": "Embedded player video",
           "selector": "video"
         }
-      ]
+      ],
+      "action": "pause"
     },
     {
       "host": "www.youtube-nocookie.com",
       "path": "/embed/aqz-KE-bpKQ",
       "frame": true,
-      "action": "seekEnd",
+      "action": [
+        "pause",
+        "seekEnd"
+      ],
       "hidden": [
         {
           "label": "More videos button in an embedded player",
@@ -296,7 +300,10 @@
       "host": "www.youtube.com",
       "path": "/embed/aqz-KE-bpKQ",
       "frame": true,
-      "action": "seekEnd",
+      "action": [
+        "pause",
+        "seekEnd"
+      ],
       "hidden": [
         {
           "label": "More videos button in an embedded player",
