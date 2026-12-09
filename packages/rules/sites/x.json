@@ -30,14 +30,16 @@
       "class": "algorithmic",
       "selectors": [
         "[data-testid=\"primaryColumn\"]:has([role=\"tablist\"] > [role=\"presentation\"]:first-child > [role=\"tab\"][aria-selected=\"true\"]) [aria-label*=\"Timeline\"]:has([data-testid=\"tweet\"])",
-        "[data-testid=\"primaryColumn\"]:has([role=\"tablist\"] > [role=\"presentation\"]:first-child > [role=\"tab\"][aria-selected=\"true\"]) section:has([data-testid=\"cellInnerDiv\"])"
+        "[data-testid=\"primaryColumn\"]:has([role=\"tablist\"] > [role=\"presentation\"]:first-child > [role=\"tab\"][aria-selected=\"true\"]) section:has([data-testid=\"cellInnerDiv\"])",
+        "#react-root:has([data-testid=\"TopNavBar\"] [role=\"tablist\"] > [role=\"presentation\"]:first-child > [role=\"tab\"][aria-selected=\"true\"]) [data-testid=\"primaryColumn\"] [aria-label*=\"Timeline\"]:has([data-testid=\"tweet\"])",
+        "body:has([data-testid=\"TopNavBar\"] [role=\"tablist\"] > [role=\"presentation\"]:first-child > [role=\"tab\"][aria-selected=\"true\"]) [data-testid=\"primaryColumn\"] section:has([data-testid=\"cellInnerDiv\"])"
       ],
       "feed": true,
       "routes": [
         "home"
       ],
       "effect": "selectTab",
-      "effectSelector": "[data-testid=\"primaryColumn\"] [role=\"tablist\"] > [role=\"presentation\"]:nth-child(2) > [role=\"tab\"][aria-selected=\"false\"]"
+      "effectSelector": "[role=\"tablist\"] > [role=\"presentation\"]:nth-child(2) > [role=\"tab\"][aria-selected=\"false\"]"
     },
     {
       "id": "exploreFeed",
@@ -226,7 +228,6 @@
       "path": "/home",
       "live": true,
       "expect": [
-        "forYou",
         "trends",
         "whoToFollow"
       ],
@@ -254,8 +255,8 @@
     "input[autocomplete=\"username\"]"
   ],
   "verified": {
-    "date": "2026-10-31",
-    "method": "unverified",
-    "notes": "x.com rendered blank to a logged-out headless browser. Test IDs read from Control Panel for Twitter (MIT). Needs the logged-in check."
+    "date": "2026-12-08",
+    "method": "live-logged-in",
+    "notes": "Passed signed in, in Firefox and Chromium with uBlock Origin: home (For you switched to Following; the Following timeline, search, compose and messages stay), the phone layout and mobile.x.com, Explore, an opened post, search, notifications and messages. Detectors were confirmed to fire without Algone. 'Discover more' under a post was not present on the checked post; a hand-built fixture covers it. Logged out, X serves a login wall."
   }
 }

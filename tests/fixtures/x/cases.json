@@ -34,31 +34,73 @@
       ]
     },
     {
+      "name": "phone layout with For you selected (tabs in the top bar): timeline hidden, tabs and messages stay",
+      "url": "https://x.com/home",
+      "fixture": "mobile-home",
+      "hidden": [
+        "[aria-label=\"Timeline: Your Home Timeline\"]",
+        "a[data-testid=\"AppTabBar_Explore_Link\"]"
+      ],
+      "visible": [
+        "[data-testid=\"TopNavBar\"] [role=\"tablist\"]",
+        "a[data-testid=\"AppTabBar_DirectMessage_Link\"]",
+        "a[data-testid=\"AppTabBar_Home_Link\"]"
+      ]
+    },
+    {
       "name": "opened post: the post, replies and reply box stay; Discover more and Relevant people go",
       "url": "https://x.com/jack/status/20",
       "fixture": "status",
-      "hidden": ["#discover", "#rec1", "#rec2", "aside[aria-label=\"Relevant people\"]", "[data-testid=\"trend\"]"],
-      "visible": ["#opened", "#reply", "[data-testid=\"tweetTextarea_0\"]", "[data-testid=\"SearchBox_Search_Input\"]"]
+      "hidden": [
+        "#discover",
+        "#rec1",
+        "#rec2",
+        "aside[aria-label=\"Relevant people\"]",
+        "[data-testid=\"trend\"]"
+      ],
+      "visible": [
+        "#opened",
+        "#reply",
+        "[data-testid=\"tweetTextarea_0\"]",
+        "[data-testid=\"SearchBox_Search_Input\"]"
+      ]
     },
     {
       "name": "notifications: recommended posts and promos hidden, real notifications stay",
       "url": "https://x.com/notifications",
       "fixture": "notifications",
-      "hidden": ["#pick", "#promo"],
-      "visible": ["#follow", "#mention", "a[href=\"/notifications/mentions\"]"]
+      "hidden": [
+        "#pick",
+        "#promo"
+      ],
+      "visible": [
+        "#follow",
+        "#mention",
+        "a[href=\"/notifications/mentions\"]"
+      ]
     },
     {
       "name": "explore: the feed and its tabs are hidden, search stays",
       "url": "https://x.com/explore",
       "fixture": "explore",
-      "hidden": ["[aria-label=\"Timeline: Explore\"]", "a[href=\"/explore/tabs/trending\"]"],
-      "visible": ["[data-testid=\"SearchBox_Search_Input\"]"]
+      "hidden": [
+        "[aria-label=\"Timeline: Explore\"]",
+        "a[href=\"/explore/tabs/trending\"]"
+      ],
+      "visible": [
+        "[data-testid=\"SearchBox_Search_Input\"]"
+      ]
     },
     {
       "name": "search: results, including people results, stay",
       "url": "https://x.com/search?q=weather",
       "fixture": "search",
-      "visible": ["#result", "#person", "[data-testid=\"SearchBox_Search_Input\"]", "a[href=\"/search?q=weather&f=live\"]"]
+      "visible": [
+        "#result",
+        "#person",
+        "[data-testid=\"SearchBox_Search_Input\"]",
+        "a[href=\"/search?q=weather&f=live\"]"
+      ]
     }
   ]
 }
