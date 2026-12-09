@@ -9,7 +9,7 @@
 // copy of the money profile's uBlock XPI installed as a temporary add-on).
 //
 // Output that could carry signed-in details (page addresses, titles) is never printed; callers
-// print only path names and pass/fail. JSON results go to test-results/ (git-ignored).
+// print only path names and pass/fail. JSON results go to local-snapshots/e2e-modes/ (git-ignored; Playwright empties test-results/).
 import { execFileSync, spawnSync } from "node:child_process";
 import {
   chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync,
