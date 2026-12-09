@@ -45,9 +45,9 @@ Algone is `0.1.0`. It is not in any store yet.
 | Item | Status |
 |---|---|
 | Tests | Passing in CI: unit, Chromium, Firefox smoke, mobile typecheck and bundle |
-| Rules checked on the real site, signed in | YouTube, Reddit (and old.reddit.com), Twitch and X, on 2026-12-08, in Firefox Developer Edition and Chromium with uBlock Origin. Includes leak checks: from a video, post, search or channel page, no sidebar, end screen, autoplay, Shorts or trending link leads back to a feed |
-| Rules checked on the real site, logged out only | Instagram, TikTok, Threads and Kick (2026-12-08); Bluesky, Pinterest, Hacker News and ABC News (Australia) (2026-11-13) |
-| Rules not checked on the real site | Facebook, LinkedIn, Substack, GitHub's signed-in feed, Tumblr, Quora and Medium |
+| Rules checked on the real site, signed in | YouTube, Reddit (and old.reddit.com), Twitch, X, LinkedIn, GitHub and Pinterest, on 2026-12-08, in Firefox Developer Edition (most also in Chromium) with uBlock Origin. Includes leak checks: from a video, post, search or channel page, no sidebar, end screen, autoplay, Shorts or trending link leads back to a feed |
+| Rules checked on the real site, logged out only | Instagram, TikTok, Threads, Kick, Bluesky, Substack, Hacker News and ABC News (Australia), on 2026-12-08 |
+| Rules not checked on the real site | Facebook (login wall). Tumblr, Quora and Medium passed logged out on their public pages; their signed-in feeds are unchecked |
 | Logged-in check | `node tests/firefox/live.mjs --signed-in --accept-signout` copies a signed-in Firefox profile's cookies for the named sites into a throwaway profile. Sites can end a session they see from a new browser, so run it only when you accept being signed out |
 | Website and privacy policy | Live at <https://joshwright22.github.io/Algone/> |
 | Store listings | Drafted in `store/`, not submitted |
