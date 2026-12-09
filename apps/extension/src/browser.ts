@@ -7,6 +7,12 @@ declare global {
   const TEST_HOOKS: boolean;
   const BUILD_REV: number;
   const BUILD_TARGET: string;
+  /** Personal build: follows the PC's mode (draw, money, fun) through a native messaging host. */
+  const PERSONAL: boolean;
+  /** The mode a personal build uses when the native host does not answer. */
+  const PROFILE_MODE: "draw" | "money" | "fun";
+  /** The native messaging host's name. */
+  const NATIVE_HOST: string;
 }
 
 export function now(): number {

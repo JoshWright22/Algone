@@ -1,5 +1,5 @@
 import type {
-  BarrierConfig, FeedStore, HealthyStore, Patch, QueueItem, Rating, Runtime, Settings,
+  BarrierConfig, FeedStore, HealthyStore, Patch, PcState, QueueItem, Rating, Runtime, Settings,
 } from "@algone/core";
 import type { Overlay } from "@algone/core";
 import { api } from "./browser";
@@ -33,7 +33,9 @@ export type Command =
   | { t: "syncConnect"; token: string }
   | { t: "syncNow" }
   | { t: "syncDisconnect" }
-  | { t: "syncReview" };
+  | { t: "syncReview" }
+  /** Test builds of the personal build only. */
+  | { t: "testSetPc"; pc: PcState | null };
 
 export interface CommandResult {
   ok: boolean;

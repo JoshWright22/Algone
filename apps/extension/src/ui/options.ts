@@ -1,11 +1,12 @@
 import {
   AVOID_IDS, COPY, GITHUB_CLIENT_ID, localDay, newPipeExport, opmlExport, pollDeviceFlow, startDeviceFlow, youtubeChannels, createPartnerBarrier, KIND_LABELS, KOFI_URL, PRIVACY_URL, randomContentCount, REPO_URL, SPONSOR_URL,
   TOPIC_NAMES, webKdf, WEB_ITERATIONS, type AvoidId, type BarrierConfig, type Patch, type TunedFilters,
+  MODES as PC_MODES_FILE, pcModeLine,
 } from "@algone/core";
 import { SITES, type SiteRule } from "@algone/rules";
 import { api, now } from "../browser";
 import { send, type Stored } from "../messages";
-import { loadState } from "../state";
+import { loadPc, loadState } from "../state";
 import { allOffSwitch, elementList, modePicker, MODES } from "./common";
 import { applyTheme, h, mount, toggle } from "./h";
 
@@ -468,6 +469,7 @@ async function syncInfo(): Promise<SyncInfo> {
 
 async function render(): Promise<void> {
   const s = await loadState();
+  const pc = await loadPc();
   applyTheme(s.settings.theme);
   const tabs: Array<[string, string]> = [
     ["sites", "Sites"], ["healthy", "Healthy feed"], ["general", "Barrier and general"], ["queue", "Queue"], ["feed", "Custom feed"], ["sync", "Sync"], ["about", "About"],
@@ -488,6 +490,7 @@ async function render(): Promise<void> {
         }, label)),
       ),
       h("main", { class: "content" },
+        pc ? h("p", { class: "muted small", id: "pc-mode" }, pcModeLine(pc, PC_MODES_FILE)) : null,
         tab === "sites" ? sitesTab(s) : null,
         tab === "healthy" ? healthyTab(s) : null,
         tab === "general" ? generalTab(s) : null,

@@ -17,6 +17,10 @@ const { values: args } = parseArgs({
     "no-remote-rules": { type: "boolean", default: false },
     "out-dir": { type: "string" },
     "build-rev": { type: "string" },
+    // Personal Firefox build: follows the PC's mode through a native messaging host.
+    personal: { type: "boolean", default: false },
+    "profile-mode": { type: "string", default: "fun" },
+    "native-host-name": { type: "string", default: "algone_mode" },
   },
 });
 
@@ -24,6 +28,17 @@ const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 const version = args.version ?? pkg.version;
 const TARGETS = ["chrome", "edge", "firefox", "safari"];
 const targets = args.target === "all" ? TARGETS : args.target.split(",");
+const PERSONAL = args.personal;
+const PROFILE_MODE = args["profile-mode"];
+const NATIVE_HOST = args["native-host-name"];
+if (PERSONAL) {
+  if (!["draw", "money", "fun"].includes(PROFILE_MODE)) throw new Error(`--profile-mode must be draw, money or fun, not ${PROFILE_MODE}`);
+  if (!/^[a-z0-9_]+(\.[a-z0-9_]+)*$/i.test(NATIVE_HOST)) throw new Error(`Bad --native-host-name: ${NATIVE_HOST}`);
+  // The personal build is for Firefox. A Chromium copy is allowed only as a test build (no native host there).
+  if (targets.some((t) => t !== "firefox" && !(args.test && t === "chrome"))) {
+    throw new Error("--personal builds target firefox (chrome only together with --test)");
+  }
+}
 const outRoot = args["out-dir"] ? resolve(args["out-dir"]) : join(app, "dist");
 
 function buildRev() {
@@ -93,13 +108,27 @@ function manifest(target) {
   } else {
     m.background = { scripts: ["background.js"], persistent: false };
   }
+  if (PERSONAL) {
+    // Blocks pages the PC's mode refuses, on any site, and asks the native host for the mode.
+    // Chromium has no blocking webRequest in MV3; its (test-only) copy redirects from webNavigation.
+    const extra = target === "firefox"
+      ? ["nativeMessaging", "webRequest", "webRequestBlocking", "webNavigation", "tabs"]
+      : ["nativeMessaging", "webNavigation", "tabs"];
+    m.permissions.push(...extra);
+    m.host_permissions.push("<all_urls>");
+    // The blocked page replaces the refused page, so pages must be able to navigate to it.
+    m.web_accessible_resources.push({
+      resources: ["blocked.html", "blocked.js", "theme.css", "fonts/*", "icons/*"],
+      matches: ["<all_urls>"],
+    });
+  }
   if (args.test) {
     // Test builds also run on a local host for the Firefox smoke test.
     const local = "http://youtube.localhost/*";
     m.host_permissions.push(local);
     m.content_scripts[0].matches.push(local);
     m.web_accessible_resources[0].matches.push(local);
-    m.permissions.push("tabs");
+    if (!m.permissions.includes("tabs")) m.permissions.push("tabs");
   }
   return m;
 }
@@ -117,6 +146,7 @@ async function one(target) {
       unlock: join(app, "src/ui/unlock.ts"),
       panel: join(app, "src/ui/panel.ts"),
       welcome: join(app, "src/ui/welcome.ts"),
+      blocked: join(app, "src/ui/blocked.ts"),
     },
     outdir: out,
     bundle: true,
@@ -127,10 +157,13 @@ async function one(target) {
     logLevel: "warning",
     define: {
       SHOW_TIPS: String(target !== "safari"),
-      REMOTE_RULES: String(!args["no-remote-rules"]),
+      REMOTE_RULES: String(!args["no-remote-rules"] && !PERSONAL),
       TEST_HOOKS: String(args.test),
       BUILD_REV: String(BUILD_REV),
       BUILD_TARGET: JSON.stringify(target),
+      PERSONAL: String(PERSONAL),
+      PROFILE_MODE: JSON.stringify(PERSONAL ? PROFILE_MODE : "fun"),
+      NATIVE_HOST: JSON.stringify(NATIVE_HOST),
     },
   });
   writeFileSync(join(out, "css/base.css"), BASE_CSS);
@@ -139,9 +172,11 @@ async function one(target) {
   cpSync(join(app, "public"), out, { recursive: true });
   writeFileSync(join(out, "manifest.json"), `${JSON.stringify(manifest(target), null, 2)}\n`);
   // Read by the extension to notice that the updater replaced its files (installs outside a store).
-  writeFileSync(join(out, "build.json"), `${JSON.stringify({ version, rev: BUILD_REV, target })}\n`);
+  const info = { version, rev: BUILD_REV, target, ...(PERSONAL ? { personal: true, profileMode: PROFILE_MODE } : {}) };
+  writeFileSync(join(out, "build.json"), `${JSON.stringify(info)}\n`);
 }
 
 for (const t of targets) await one(t);
 rmSync(join(app, "dist", ".tools"), { recursive: true, force: true });
-console.log(`Built ${targets.join(", ")} at version ${version}, rev ${BUILD_REV}`);
+const personalNote = PERSONAL ? `, personal (${PROFILE_MODE}, host ${NATIVE_HOST})` : "";
+console.log(`Built ${targets.join(", ")} at version ${version}, rev ${BUILD_REV}${personalNote}`);

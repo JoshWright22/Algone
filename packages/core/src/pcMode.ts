@@ -198,5 +198,72 @@ export function parseHostReply(raw: unknown): Omit<PcState, "source"> | null {
   return out;
 }
 
+/** True when the mode keeps every feed off and refuses loosening. */
+export const isStrict = (pc: Pick<PcState, "mode"> | null | undefined, file: ModesFile): boolean =>
+  !!pc && !!file.modes[pc.mode]?.strict;
+
+/** The answer a strict mode gives to snoozes, breaks, barrier escapes and weakening changes. */
+export function strictRefusal(pc: Pick<PcState, "mode"> | null | undefined, file: ModesFile): string | null {
+  if (!pc || !isStrict(pc, file)) return null;
+  return `${file.modes[pc.mode].label} mode is on. Switch modes to change this.`;
+}
+
+/** "Mode: Money (from your PC)", shown in the popup, settings and the blocked page. */
+export function pcModeLine(pc: PcState, file: ModesFile): string {
+  const label = file.modes[pc.mode]?.label ?? pc.mode;
+  return `Mode: ${label} (${pc.source === "host" ? "from your PC" : "from this profile"})`;
+}
+
+/** Whether two states would make different decisions or show differently. Ignores nothing that is stored. */
+export function samePcState(a: PcState | null | undefined, b: PcState | null | undefined): boolean {
+  if (!a || !b) return a === b;
+  const norm = (s: PcState) =>
+    JSON.stringify([s.mode, s.since, s.source, s.task ?? "", s.allow ?? [], s.block ?? []]);
+  return norm(a) === norm(b);
+}
+
+/** Whether the rules that decide pages changed (a reason to re-check open tabs). */
+export function pcRulesChanged(a: PcState | null | undefined, b: PcState | null | undefined): boolean {
+  const norm = (s: PcState | null | undefined) => (s ? JSON.stringify([s.mode, s.allow ?? [], s.block ?? []]) : "");
+  return norm(a) !== norm(b);
+}
+
+/** Turns the native host's reply (or its absence) into the state to keep. */
+export function pcStateFrom(raw: unknown, fallback: PcMode): PcState {
+  const parsed = parseHostReply(raw);
+  if (parsed && !(typeof raw === "object" && raw !== null && "error" in raw && (raw as { error?: unknown }).error)) {
+    return { ...parsed, source: "host" };
+  }
+  return { mode: fallback, since: "", source: "profile" };
+}
+
+/** The blocked page's address for a refused URL. `base` is the extension's blocked.html URL. */
+export const blockedPageUrl = (base: string, url: string): string => `${base}?url=${encodeURIComponent(url)}`;
+
+/**
+ * Where a search box on the blocked page should go: the site's own search page, when the site has one
+ * and the mode lets it load. `searchUrl` is the site's path prefix, such as "/results?search_query=".
+ */
+export function searchPageFor(
+  url: string,
+  state: Pick<PcState, "mode" | "allow" | "block">,
+  file: ModesFile,
+  rules: Array<Pick<SiteRule, "hosts" | "searchUrl" | "name">>,
+): { name: string; base: string } | null {
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return null;
+  }
+  if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+  const rule = rules.find((r) => r.searchUrl && r.hosts.some((h) => hostMatches(u.hostname, h) || hostMatches(h, u.hostname)));
+  if (!rule?.searchUrl) return null;
+  const host = rule.hosts.includes(u.hostname) ? u.hostname : rule.hosts[0]!;
+  const base = `https://${host}${rule.searchUrl}`;
+  if (decideUrl(`${base}test`, state, file).block) return null;
+  return { name: rule.name, base };
+}
+
 /** The bundled rule sets from packages/rules/modes.json. */
 export const MODES = MODES_JSON as ModesFile;

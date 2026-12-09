@@ -4,12 +4,18 @@ import {
   addSource, addToQueue, applyPatch, barrierStep, clearIfBundled, clearSnooze, defaultRuntime, describePatch,
   dueSources, handleRulesFile, isWeakening, mergeEntries, migrateSettings, moveInQueue, nextFetchAt, parseFeed,
   recordPass, removeFromQueue, removeSource, RULES_URL, safeHttps, startRecovery, startSnooze, UNINSTALL_URL,
-  useEscape, validateBarrier, MAX_FEED_BYTES, type Patch, type Pending, type Runtime,
+  useEscape, validateBarrier, MAX_FEED_BYTES, MODES, strictRefusal, type Patch, type Pending, type Runtime,
 } from "@algone/core";
 import { SITES, siteMap } from "@algone/rules";
 import { api, now } from "./browser";
 import type { Command, CommandResult, Stored } from "./messages";
+import { currentPc, onPcInstalled, setPcForTest, startPcMode } from "./pcBackground";
 import { loadState } from "./state";
+
+/** In a strict PC mode, the refusal for anything that would show more. Null otherwise. */
+async function modeRefusal(): Promise<string | null> {
+  return PERSONAL ? strictRefusal(await currentPc(), MODES) : null;
+}
 
 const CSS_FILES = (site: string) => ["css/base.css", `css/${site}.css`];
 
@@ -57,6 +63,10 @@ async function applyWithSideEffects(state: Stored, patch: Patch): Promise<void> 
 async function handlePatch(state: Stored, patch: Patch): Promise<CommandResult> {
   const invalid = validatePatch(patch, SITES, now());
   if (invalid) return { ok: false, error: invalid };
+  if (patch.op === "startBreak" || isWeakening(state.settings, patch, SITES)) {
+    const refusal = await modeRefusal();
+    if (refusal) return { ok: false, error: refusal };
+  }
   if (patch.op === "startBreak") {
     const error = checkBreak(patch.until, state.runtime, now());
     if (error) return { ok: false, error };
@@ -184,7 +194,14 @@ async function runSync(): Promise<CommandResult> {
   }
 }
 
+/** Commands that would show more right away, or finish a change that does. Strict modes refuse them. */
+const LOOSENING = new Set<Command["t"]>(["snooze", "barrierPass", "barrierEscape", "syncReview"]);
+
 async function handle(cmd: Command, sender: chrome.runtime.MessageSender): Promise<CommandResult> {
+  if (LOOSENING.has(cmd.t)) {
+    const refusal = await modeRefusal();
+    if (refusal) return { ok: false, error: refusal };
+  }
   const state = await loadState();
   switch (cmd.t) {
     case "patch":
@@ -311,6 +328,14 @@ async function handle(cmd: Command, sender: chrome.runtime.MessageSender): Promi
       if (typeof cmd.text !== "string") return { ok: false, error: "No file" };
       const r = applyPolicyText(state.settings, cmd.text, SITES, { platform: BUILD_TARGET, deviceId: await deviceId() }, "an imported file", now());
       if (!r.ok) return { ok: false, error: r.error };
+      if (r.pending) {
+        // The file would also show more: in a strict mode keep only what hides more.
+        const refusal = await modeRefusal();
+        if (refusal) {
+          await save({ settings: r.settings });
+          return { ok: false, error: refusal, applied: r.applied };
+        }
+      }
       await save({ settings: r.settings });
       if (r.pending) {
         const fresh = await loadState();
@@ -343,6 +368,11 @@ async function handle(cmd: Command, sender: chrome.runtime.MessageSender): Promi
     }
     case "closeTab":
       if (sender.tab?.id !== undefined) await api.tabs.remove(sender.tab.id);
+      return { ok: true };
+    case "testSetPc":
+      // Test builds only: lets browser tests set the PC mode without a native host.
+      if (!TEST_HOOKS || !PERSONAL) return { ok: false, error: "Not available" };
+      await setPcForTest(cmd.pc);
       return { ok: true };
   }
 }
@@ -384,11 +414,13 @@ api.runtime.onInstalled.addListener(async (details) => {
   await save(update);
   await api.alarms.create("rules", { periodInMinutes: 24 * 60, delayInMinutes: 1 });
   await api.alarms.create("feeds", { periodInMinutes: 60, delayInMinutes: 2 });
-  await api.alarms.create("selfUpdate", { periodInMinutes: 10, delayInMinutes: 10 });
-  if (details.reason === "install") {
+  // Personal builds are installed as a file by the install script, which also updates them.
+  if (!PERSONAL) await api.alarms.create("selfUpdate", { periodInMinutes: 10, delayInMinutes: 10 });
+  if (details.reason === "install" && !PERSONAL) {
     await api.tabs.create({ url: api.runtime.getURL("welcome.html") });
     api.runtime.setUninstallURL?.(UNINSTALL_URL);
   }
+  await onPcInstalled();
   await injectOpenTabs();
 });
 
@@ -420,8 +452,10 @@ api.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === "rules") void serial(checkRules);
   else if (alarm.name === "feeds") void serial(refreshFeeds);
   else if (alarm.name === "sync" || alarm.name === "syncSoon") void serial(runSync);
-  else if (alarm.name === "selfUpdate") void serial(checkSelfUpdate);
+  else if (alarm.name === "selfUpdate" && !PERSONAL) void serial(checkSelfUpdate);
 });
+
+startPcMode();
 
 // A settings change is sent half a minute later, so a burst of clicks is one write.
 api.storage.onChanged.addListener((changes, area) => {
