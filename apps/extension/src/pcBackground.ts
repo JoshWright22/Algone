@@ -133,7 +133,7 @@ async function freshPc(): Promise<PcState> {
 }
 
 export async function decide(url: string): Promise<Decision> {
-  return decideUrl(pageShownBy(url), await freshPc(), MODES);
+  return decideUrl(url, await freshPc(), MODES);
 }
 
 const blockedBase = () => api.runtime.getURL("blocked.html");
@@ -201,7 +201,7 @@ export async function recheckTabs(pc: PcState): Promise<void> {
   for (const tab of tabs) {
     const url = tab.url ?? tab.pendingUrl;
     if (tab.id === undefined || !url || isBlockedPage(url)) continue;
-    if (decideUrl(pageShownBy(url), pc, MODES).block) {
+    if (decideUrl(url, pc, MODES).block) {
       recent.delete(tab.id);
       await sendToBlocked(tab.id, url);
     }

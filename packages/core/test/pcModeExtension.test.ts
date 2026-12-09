@@ -61,6 +61,9 @@ describe("what the extension does with PC modes", () => {
     expect(pageShownBy("about:reader?url=https%3A%2F%2Fwww.twitch.tv%2Fx")).toBe("https://www.twitch.tv/x");
     expect(pageShownBy("https://example.com/")).toBe("https://example.com/");
     expect(pageShownBy("about:blank")).toBe("about:blank");
+    expect(pageShownBy("https://web.archive.org/web/2020/https://www.twitch.tv/")).toBe("https://www.twitch.tv/");
+    expect(pageShownBy("view-source:https://web.archive.org/web/2020/https://www.twitch.tv/")).toBe("https://www.twitch.tv/");
+    expect(pageShownBy("not a url")).toBe("not a url");
   });
 
   it("stops feed-site players inside allowed pages, and leaves helpers alone", () => {
