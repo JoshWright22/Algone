@@ -739,7 +739,7 @@ def policies_apply(text: str, enable: bool) -> str:
         settings.pop(ADDON_ID, None)
         if not settings:
             policies.pop("ExtensionSettings")
-        if not policies:
+        if not policies and len(data) == 1:  # Firefox fails a file that has other keys but no "policies"
             data.pop("policies")
     return json.dumps(data, indent=2) + "\n"
 

@@ -487,6 +487,8 @@ class PoliciesTest(unittest.TestCase):
         self.assertEqual(json.loads(install.policies_apply(on, False)), {})
         other = json.dumps({"policies": {"DisableTelemetry": True}})
         self.assertEqual(install.policies_apply(other, False), other)
+        extra = json.dumps({"x": 1, "policies": {"ExtensionSettings": {install.ADDON_ID: {"private_browsing": True}}}})
+        self.assertEqual(json.loads(install.policies_apply(extra, False)), {"x": 1, "policies": {}})
 
     def test_uninstall_without_policies_file_writes_nothing(self):
         with tempfile.TemporaryDirectory() as d:
