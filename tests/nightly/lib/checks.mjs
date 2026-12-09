@@ -185,18 +185,25 @@ export async function signedInCheck(session, sites, { addon }) {
     }
     return { site, pages, failures: [], unseen: [], plain: new Map() };
   });
-  const facts = async (site, path, page) => {
+  // `settled(f)` says whether the page looks finished; if not, it gets two more looks, since
+  // pages render later with the extension loaded.
+  const facts = async (site, path, page, settled = () => true) => {
     const opened = await session.open(`https://${site.hosts[0]}${path}`);
     if (opened.error) return null;
     const expect = Object.fromEntries((page.probe?.expect ?? []).map((id) => [id, site.elements.find((e) => e.id === id).selectors]));
-    const f = await session.run("pageFacts", { walls: site.walls ?? [], expect, protect: page.protect.map((p) => p.selector) }).catch(() => null);
+    let f = null;
+    for (let i = 0; i < 3; i++) {
+      if (i) await session.wait(4000);
+      f = await session.run("pageFacts", { walls: site.walls ?? [], expect, protect: page.protect.map((p) => p.selector) }).catch(() => null);
+      if (!f || f.wall || settled(f)) break;
+    }
     return f && !f.wall ? f : null;
   };
   let baselines = 0;
   // Pass 1: no Algone.
   for (const s of plan) {
     for (const [path, page] of s.pages) {
-      const f = await facts(s.site, path, page);
+      const f = await facts(s.site, path, page, (x) => !Object.values(x.expect).includes("missing"));
       if (!f) continue;
       s.plain.set(path, f);
       let missing = false;
@@ -221,7 +228,10 @@ export async function signedInCheck(session, sites, { addon }) {
     for (const [path, page] of s.pages) {
       const before = s.plain.get(path);
       if (!before) continue;
-      const f = await facts(s.site, path, page);
+      const ok = (x) => x.ran
+        && Object.entries(x.expect).every(([id, st]) => before.expect[id] === "missing" || st !== "visible")
+        && page.protect.every((p) => before.protect[p.selector] !== "visible" || x.protect[p.selector] === "visible");
+      const f = await facts(s.site, path, page, ok);
       if (!f) continue;
       if (!f.ran) s.failures.push({ element: null, kind: "other", path, viewport: "desktop", text: `${path}: Algone did not run` });
       for (const [id, st] of Object.entries(f.expect)) {

@@ -199,6 +199,7 @@ const inconclusive = sites.filter((s) => ["inconclusive", "not-checked"].include
 if (inconclusive.length) note(`inconclusive ${inconclusive.join(" ")}`);
 if (first.signed) note("signed-in checked");
 console.log(`[nightly] broken: ${broken.join(", ") || "none"}`);
+for (const id of broken) for (const f of merged[id].failures) console.log(`[nightly]   ${id} [${f.source} ${f.viewport} ${f.path}] ${f.text}`);
 
 // Last-good baselines for every logged-out probe that passed.
 const chromeRes = first.chrome.results ?? {};

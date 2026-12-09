@@ -53,6 +53,7 @@ export async function chromiumSession({ viewport = "desktop", extension = null, 
       await page.setContent(html, { waitUntil: "domcontentloaded" });
     },
     run,
+    wait: (ms) => page.waitForTimeout(ms),
     snapshot: (loggedIn) => page.evaluate(snapshotInPage, { keep: KEEP_ATTRS, loggedIn }),
     async close() {
       await context.close().catch(() => {});
@@ -96,6 +97,7 @@ export async function firefoxSession({ profileDir = null, addon = null, binary =
       await driver.get(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
     },
     run,
+    wait: (ms) => driver.sleep(ms),
     snapshot: (loggedIn) => driver.executeScript(`return (${snapshotInPage.toString()})(arguments[0]);`, { keep: KEEP_ATTRS, loggedIn }),
     async close() {
       await driver.quit().catch(() => {});
