@@ -33,8 +33,8 @@ Machine-specific paths (the mode file, profile folders, the nightly log) live on
    in `storage.local`, blocks main-frame loads and in-page navigations the mode refuses by sending the tab
    to `blocked.html?url=...`, and in strict modes refuses loosening (snooze, break, showing a feed).
 4. **Install**: `py -3.12 scripts/personal/install.py` builds one XPI per mode profile, unpacks it to
-   `%LOCALAPPDATA%\Algoneddon\<mode>-<hash>\`, and writes a pointer file
-   `<profile>\extensionslgone@joshwright22.github.io` holding that folder's path (a copied `.xpi`
+   `%LOCALAPPDATA%\Algone\addon\<mode>-<hash>\`, and writes a pointer file
+   `<profile>\extensions\algone@joshwright22.github.io` holding that folder's path (a copied `.xpi`
    stays locked while the profile runs; the pointer can be swapped any time and loads at next start).
    It writes the needed prefs to `user.js`, registers the native host, and allows Algone in private
    windows through `distribution\policies.json` next to `firefox.exe`. Browser: Firefox Developer
