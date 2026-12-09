@@ -383,14 +383,15 @@ def install_host(host_dir: Path, host_name: str, log, dry_run: bool) -> None:
     script = host_dir / "algone_host.py"
     bat = host_dir / f"{host_name}.bat"
     manifest = host_dir / f"{host_name}.json"
+    if dry_run:
+        log(f"would copy the native host to {host_dir} and register HKCU\\{REG_BASE}\\{host_name}")
+        return
+    # The folder must exist before ascii_path: an 8.3 short name exists only for an existing path.
+    host_dir.mkdir(parents=True, exist_ok=True)
     files = {
         bat: host_bat(ascii_path(sys.executable), Path(ascii_path(host_dir)) / script.name),
         manifest: json.dumps(host_manifest(host_name, bat), indent=2) + "\n",
     }
-    if dry_run:
-        log(f"would copy the native host to {host_dir} and register HKCU\\{REG_BASE}\\{host_name}")
-        return
-    host_dir.mkdir(parents=True, exist_ok=True)
     if not same_file(src, script):
         shutil.copyfile(src, script)
         log(f"copied {script.name}")
@@ -710,7 +711,7 @@ def ensure_fun_profile(cfg: dict, log, dry_run: bool, ini: Path) -> None:
     if not ini.exists():
         log(f"no {ini}; skipping the profile list")
         return
-    text = ini.read_text(encoding="utf-8")
+    text = read_keep_newlines(ini)  # read_text would turn CRLF into LF and rewrite every line
     new = profiles_ini_add(text, "Fun", str(profile))
     if new is None:
         return
@@ -728,6 +729,8 @@ def ensure_fun_profile(cfg: dict, log, dry_run: bool, ini: Path) -> None:
 def policies_apply(text: str, enable: bool) -> str:
     """Developer Edition's policies.json with Algone allowed in private windows (or that entry removed)."""
     data = json.loads(text) if text.strip() else {}
+    if not enable and ADDON_ID not in data.get("policies", {}).get("ExtensionSettings", {}):
+        return text  # nothing of ours there: leave the file (or its absence) alone
     policies = data.setdefault("policies", {})
     settings = policies.setdefault("ExtensionSettings", {})
     if enable:
@@ -736,6 +739,8 @@ def policies_apply(text: str, enable: bool) -> str:
         settings.pop(ADDON_ID, None)
         if not settings:
             policies.pop("ExtensionSettings")
+        if not policies and len(data) == 1:  # Firefox fails a file that has other keys but no "policies"
+            data.pop("policies")
     return json.dumps(data, indent=2) + "\n"
 
 
@@ -747,11 +752,14 @@ def install_policies(firefox: Path, log, dry_run: bool, enable: bool = True) -> 
     path = firefox.parent / "distribution" / "policies.json"
     old = path.read_text(encoding="utf-8") if path.is_file() else ""
     new = policies_apply(old, enable)
-    if json.loads(new) == (json.loads(old) if old.strip() else {}):
+    if new == old or json.loads(new) == (json.loads(old) if old.strip() else {}):
         return
     if not dry_run:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        write_atomic(path, new)
+        if not enable and json.loads(new) == {}:
+            path.unlink()  # only Algone's entry was in it
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            write_atomic(path, new)
     log(f"{'allowed' if enable else 'removed'} Algone in private windows ({path})")
 
 
