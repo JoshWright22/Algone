@@ -79,13 +79,13 @@ A published selector is rejected if it contains `{`, `}`, `<`, `@`, `url(`, a ba
    ```sh
    node tests/live/run.mjs --site <site>
    node tests/firefox/live.mjs --site <site>          # FIREFOX_BIN=<firefox.exe>
-   node tests/firefox/live.mjs --signed-in --sites <site>   # cookies from your Firefox profile
+   node tests/firefox/live.mjs --signed-in --accept-signout --sites <site>   # may sign you out
    node tests/firefox/live.mjs --plain --site <site>  # without Algone: do the leak checks see anything?
    ```
 
    Each line says `pass`, `broken`, or `inconclusive`. Inconclusive means a login, bot, or error page was served, so it says nothing about your change. Results are also written as JSON under `test-results/`.
 
-   Every test browser is muted and runs uBlock Origin (`tests/live/browsers.mjs`), and cannot reach the published rules file, so the checks test the rules in your checkout. `--signed-in` copies only the named sites' cookies and site storage from a signed-in Firefox profile (`--from <dir>`, or `cookie_profile` in `%LOCALAPPDATA%\Algone\personal.json`) into a throwaway profile, deletes it afterwards, and never prints or saves what it copied.
+   Every test browser is muted and runs uBlock Origin (`tests/live/browsers.mjs`), and cannot reach the published rules file, so the checks test the rules in your checkout. `--signed-in` copies only the named sites' cookies and site storage from a signed-in Firefox profile (`--from <dir>`, or `cookie_profile` in `%LOCALAPPDATA%\Algone\personal.json`) into a throwaway profile, deletes it afterwards, and never prints or saves what it copied. Sites can end a session they see from a new browser, so a signed-in run may sign you out of your real browser; that is why it also needs `--accept-signout`.
 
    Besides the probes, each site can have leak checks in `tests/live/leaks/<site>.json`: pages a mode allows (a video, a post, search) with detectors for every way back to a feed (sidebars, end screens, autoplay, Shorts, trending links). A visible match fails the check and prints where it sits, so a repair knows what to hide.
 6. Update `verified` to match what you actually ran.

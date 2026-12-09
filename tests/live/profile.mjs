@@ -7,6 +7,9 @@
 //
 // --from defaults to "cookie_profile" in %LOCALAPPDATA%\Algone\personal.json.
 // Everything copied is secret: the checks never print it, and callers delete the copy.
+// WARNING: sites can end a session they see from a new browser. On 2026-12-08 runs with
+// copied cookies were followed by the real browser being signed out. The live checks
+// therefore need --accept-signout next to --signed-in.
 import { backup, DatabaseSync } from "node:sqlite";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

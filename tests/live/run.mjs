@@ -29,6 +29,7 @@ const { values: args } = parseArgs({
   options: {
     "logged-in": { type: "boolean", default: false },
     "signed-in": { type: "boolean", default: false },
+    "accept-signout": { type: "boolean", default: false },
     profile: { type: "string" },
     from: { type: "string" },
     out: { type: "string" },
@@ -50,6 +51,13 @@ if (viaProfile && !args.profile) {
   process.exit(2);
 }
 const signedIn = viaProfile || args["signed-in"];
+// Copied session cookies used from a new browser can make a site end the real session
+// (on 2026-12-08 a signed-in run was followed by a sign-out). So a signed-in run must be
+// asked for twice.
+if (args["signed-in"] && !args["accept-signout"]) {
+  console.error("--signed-in can sign you out of the real browser. Add --accept-signout to run it anyway.");
+  process.exit(2);
+}
 const wanted = (args.sites ?? args.site ?? "").split(",").filter(Boolean);
 const sites = loadSites().filter((s) => (wanted.length ? wanted.includes(s.id) : !args["signed-in"] || SIGNED_IN_DEFAULT.includes(s.id)));
 const outDir = args.out ?? (signedIn ? "test-results/live-signed-in" : "test-results/live");
